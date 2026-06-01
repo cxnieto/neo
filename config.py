@@ -47,7 +47,9 @@ PREROLL_MS: int = 300                                                 # audio pr
 WAKE_WORDS: list[str] = [
     w.strip().lower() for w in os.getenv("WAKE_WORDS", "neo,neón,leo").split(",") if w.strip()
 ]
-FOLLOWUP_SECONDS: int = int(os.getenv("FOLLOWUP_SECONDS", "12"))      # ventana sin wake word tras responder
+# Ventana para seguir hablando sin repetir "Neo" tras una respuesta.
+# 0 = siempre hay que decir "Neo" (recomendado: NEO no interrumpe conversaciones/llamadas).
+FOLLOWUP_SECONDS: int = int(os.getenv("FOLLOWUP_SECONDS", "0"))
 
 # Voz de salida (TTS)
 TTS_ENABLED: bool = os.getenv("TTS_ENABLED", "1") == "1"

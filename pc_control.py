@@ -74,16 +74,42 @@ def close_app(name: str) -> str:
     return app_launcher.close_app(name)
 
 
-def set_volume(direction: str, steps: int = 5) -> str:
-    direction = direction.strip().lower()
+_STEP = 0.12  # cuánto sube/baja cada orden (12%)
+
+
+def _endpoint():
+    import comtypes
+    from pycaw.pycaw import AudioUtilities
+
+    comtypes.CoInitialize()  # necesario en el hilo trabajador; reentrante
+    return AudioUtilities.GetSpeakers().EndpointVolume
+
+
+def set_volume(direction: str, steps: int | None = None) -> str:
+    direction = (direction or "").strip().lower()
+    vol = _endpoint()
+
     if direction in ("mute", "silenciar", "silencio"):
-        _tap(VK_VOLUME_MUTE)
-        return "Silencio alternado."
-    vk = VK_VOLUME_UP if direction in ("up", "subir", "mas", "más") else VK_VOLUME_DOWN
-    for _ in range(max(1, min(steps, 50))):
-        _tap(vk)
-    verb = "Subí" if vk == VK_VOLUME_UP else "Bajé"
-    return f"{verb} el volumen."
+        nuevo = 0 if not vol.GetMute() else 1
+        vol.SetMute(nuevo, None)
+        return "Silencio activado." if nuevo else "Silencio quitado."
+
+    actual = vol.GetMasterVolumeLevelScalar()
+    if direction in ("up", "subir", "mas", "más"):
+        objetivo = min(1.0, actual + _STEP)
+    else:
+        objetivo = max(0.0, actual - _STEP)
+    vol.SetMasterVolumeLevelScalar(objetivo, None)
+    return f"Volumen al {round(objetivo * 100)} por ciento."
+
+
+def set_volume_percent(percent: int) -> str:
+    pct = max(0, min(100, int(percent)))
+    vol = _endpoint()
+    vol.SetMasterVolumeLevelScalar(pct / 100.0, None)
+    if vol.GetMute() and pct > 0:
+        vol.SetMute(0, None)
+    return f"Volumen al {pct} por ciento."
 
 
 def media_control(action: str) -> str:

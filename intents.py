@@ -72,6 +72,9 @@ def parse(text: str) -> Command | None:
 
     # --- volumen ---
     if "volumen" in n or "sonido" in n:
+        m = re.search(r"\b(\d{1,3})\b", n)
+        if m and any(w in n for w in ("al", " a ", "en", "pon", "ponlo", "ajusta", "deja", "ciento")):
+            return Command("do", lambda p=int(m.group(1)): pc.set_volume_percent(p))
         if any(w in n for w in ("silencia", "silencio", "mutea", "mute", "mutealo")):
             return Command("do", lambda: pc.set_volume("silenciar"))
         if any(w in n for w in ("sube", "subir", "aumenta", "mas", "arriba")):

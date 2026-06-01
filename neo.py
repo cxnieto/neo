@@ -42,6 +42,9 @@ _AFFIRM = {
 }
 _NEGATE = {"no", "cancela", "cancelar", "negativo", "detente", "para", "nada"}
 
+# Segundos que NEO espera un "sí/no" hablado tras pedir confirmación (sin repetir "Neo").
+CONFIRM_SECONDS = 12
+
 
 class NeoApp:
     def __init__(self, root: tk.Tk, start_hidden: bool) -> None:
@@ -219,7 +222,10 @@ class NeoApp:
 
         self.events.put(("neo", reply))
         self._speak(reply)
-        self.active_until = time.monotonic() + config.FOLLOWUP_SECONDS
+        # Si quedó una acción esperando "sí/no", abre una ventana corta para oírlo
+        # sin repetir "Neo". Si no, exige el wake word (no interrumpe conversaciones).
+        window = CONFIRM_SECONDS if self.pending_action is not None else config.FOLLOWUP_SECONDS
+        self.active_until = time.monotonic() + window
 
     def _answer_confirmation(self, text: str) -> bool:
         """Resuelve un sí/no pendiente. Devuelve True si ya gestionó el turno."""
