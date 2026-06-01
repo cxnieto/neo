@@ -7,32 +7,56 @@ del sistema con un HUD opcional.
 ## Flujo
 
 ```
-micrófono → VAD (escucha activa) → wake word "Neo" → STT (Whisper) → cerebro (Groq) → TTS (edge-tts) → altavoces
+micrófono → VAD (escucha activa) → wake word "Neo" → STT (Whisper) → cerebro (Ollama local) → herramientas / TTS → altavoces
 ```
 
 ## Stack
 
 - **Escucha / VAD:** `sounddevice` + `webrtcvad` — detecta turnos de voz con preroll y cierre por silencio.
 - **STT:** `faster-whisper` (local, GPU NVIDIA con fallback automático a CPU).
-- **Cerebro:** Groq (`llama-3.3-70b-versatile` por defecto) con historial de conversación.
+- **Cerebro:** **Ollama local** (`qwen2.5:7b-instruct`, sin API) con *tool calling*; respaldo opcional a Groq si Ollama no responde.
+- **Control de la PC:** abrir/cerrar apps, volumen, multimedia, dictar texto y, con confirmación verbal, bloquear/suspender/reiniciar/apagar.
 - **TTS:** `edge-tts` — voces neuronales en español (`es-MX-JorgeNeural` por defecto).
 - **Interfaz:** HUD en Tkinter + icono de bandeja (`pystray`).
 
+## Requisitos locales
+
+- [Ollama](https://ollama.com) instalado (arranca solo al iniciar sesión) con el modelo descargado:
+  ```powershell
+  ollama pull qwen2.5:7b-instruct
+  ```
+
 ## Configuración
 
-1. Copia `.env.example` a `.env` y pega tu `GROQ_API_KEY` (https://console.groq.com/keys).
-2. (Opcional) Ajusta modelo, voz, palabras de activación y sensibilidad del VAD en `.env`.
+1. Copia `.env.example` a `.env`.
+2. El cerebro es local por defecto; no necesitas clave para usarlo. Solo pega `GROQ_API_KEY` si quieres el respaldo en la nube.
+3. (Opcional) Ajusta modelo, voz, palabras de activación y sensibilidad del VAD en `.env`.
 
 Variables principales:
 
 | Variable | Por defecto | Qué hace |
 |---|---|---|
-| `GROQ_MODEL` | `llama-3.3-70b-versatile` | Modelo del cerebro |
+| `BRAIN_BACKEND` | `ollama` | `ollama` (local), `groq` (nube) o `auto` |
+| `OLLAMA_MODEL` | `qwen2.5:7b-instruct` | Modelo local del cerebro |
+| `BRAIN_FALLBACK_GROQ` | `1` | Caer a Groq si Ollama no responde |
+| `PC_CONTROL_ENABLED` | `1` | Habilita el control de la PC |
 | `WHISPER_MODEL` | `small` | `tiny`/`base`/`small`/`medium`/`large-v3` |
 | `WHISPER_DEVICE` | `auto` | `auto`/`cuda`/`cpu` |
 | `WAKE_WORDS` | `neo,neón,leo` | Palabras que activan a NEO |
 | `FOLLOWUP_SECONDS` | `12` | Ventana para seguir hablando sin repetir el wake word |
 | `TTS_VOICE` | `es-MX-JorgeNeural` | Voz de salida (edge-tts) |
+
+## Control de la PC
+
+NEO ejecuta acciones cuando se lo pides por voz:
+
+- **Apps:** "Neo, abre Spotify" · "Neo, cierra Chrome"
+- **Volumen:** "Neo, sube el volumen" · "Neo, silencia"
+- **Multimedia:** "Neo, pausa la música" · "Neo, siguiente canción"
+- **Dictado:** "Neo, escribe: nos vemos mañana"
+- **Sistema (pide confirmación):** "Neo, apaga la PC" → responde, y tú confirmas con "sí" o cancelas con "no".
+
+Acciones sensibles (bloquear, suspender, reiniciar, apagar) **nunca** se ejecutan sin un "sí" hablado.
 
 ## Ejecutar
 
@@ -66,6 +90,6 @@ al iniciar sesión.
 - [x] Cerebro conversacional
 - [x] Voz de salida (TTS)
 - [x] Bandeja + autostart
-- [ ] Cerebro **100% local** sin API (modelo en la propia PC)
-- [ ] Control de la PC (abrir apps, volumen, etc.)
+- [x] Cerebro **100% local** sin API (Ollama en la propia PC)
+- [x] Control de la PC (apps, volumen, multimedia, dictado, sistema)
 - [ ] Memoria persistente

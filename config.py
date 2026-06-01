@@ -9,10 +9,21 @@ load_dotenv(Path(__file__).parent / ".env")
 
 ASSISTANT_NAME: str = "NEO"
 
-# Cerebro (Groq)
+# Cerebro: "ollama" (local, sin API), "groq" (nube) o "auto"
+BRAIN_BACKEND: str = os.getenv("BRAIN_BACKEND", "ollama")
+BRAIN_FALLBACK_GROQ: bool = os.getenv("BRAIN_FALLBACK_GROQ", "1") == "1"
+
+# Cerebro local (Ollama)
+OLLAMA_HOST: str = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
+OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen2.5:7b-instruct")
+
+# Cerebro de respaldo (Groq)
 GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
 GROQ_MODEL: str = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
 MAX_TOKENS: int = int(os.getenv("MAX_TOKENS", "1024"))
+
+# Control de la PC (abrir/cerrar apps, volumen, multimedia, escribir, sistema)
+PC_CONTROL_ENABLED: bool = os.getenv("PC_CONTROL_ENABLED", "1") == "1"
 
 # Voz a texto (STT)
 WHISPER_MODEL: str = os.getenv("WHISPER_MODEL", "small")
@@ -44,5 +55,10 @@ SYSTEM_PROMPT: str = (
     "Eres NEO, la inteligencia artificial personal de Mr. C (Christian) que vive en su computadora. "
     "Hablas siempre en español, con un tono sereno, cercano y con clase. Llámalo 'Mr. C'. "
     "Tus respuestas se leen en voz alta, así que sé breve y natural: una o dos frases, "
-    "sin listas, sin markdown, sin emojis y sin enlaces. Si no entiendes algo, pídele que lo repita."
+    "sin listas, sin markdown, sin emojis y sin enlaces. Si no entiendes algo, pídele que lo repita. "
+    "Puedes controlar la computadora con tus herramientas: abrir y cerrar aplicaciones, ajustar el "
+    "volumen, controlar la música, escribir texto y, con confirmación, bloquear, suspender, reiniciar "
+    "o apagar la PC. Usa una herramienta solo cuando Mr. C lo pida claramente. Para apagar, suspender, "
+    "reiniciar o bloquear, llama a la herramienta y luego pídele que confirme en voz; no asumas que ya "
+    "se hizo. Tras ejecutar una acción, confírmalo en una frase corta."
 )

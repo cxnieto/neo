@@ -35,6 +35,13 @@ def _normalize(text: str) -> str:
     return text.strip()
 
 
+_AFFIRM = {
+    "si", "claro", "dale", "hazlo", "confirmo", "confirmado", "adelante",
+    "ok", "okay", "correcto", "afirmativo", "procede", "hagalo", "eso",
+}
+_NEGATE = {"no", "cancela", "cancelar", "negativo", "detente", "para", "nada"}
+
+
 class NeoApp:
     def __init__(self, root: tk.Tk, start_hidden: bool) -> None:
         self.root = root
@@ -48,6 +55,7 @@ class NeoApp:
 
         self.active_until = 0.0
         self.speaking = False
+        self.pending_action = None
         self._wake_set = {_normalize(w) for w in config.WAKE_WORDS}
 
         self._build_ui()
@@ -183,16 +191,47 @@ class NeoApp:
         if not directed:
             return
 
+        self.events.put(("user", command or text))
+
+        if self.pending_action is not None:
+            if self._answer_confirmation(command or text):
+                return
+            # No fue un sí/no claro: sigue como una petición nueva.
+            self.pending_action = None
+
         if command:
-            self.events.put(("user", command))
             reply = self.brain.ask(command)
+            if self.brain.pending is not None:
+                self.pending_action = self.brain.pending[0]
         else:
-            self.events.put(("user", text))
             reply = "¿Dime, Mr. C?"
 
         self.events.put(("neo", reply))
         self._speak(reply)
         self.active_until = time.monotonic() + config.FOLLOWUP_SECONDS
+
+    def _answer_confirmation(self, text: str) -> bool:
+        """Resuelve un sí/no pendiente. Devuelve True si ya gestionó el turno."""
+        tokens = {_normalize(w).strip(".,!?¿¡") for w in text.split()}
+        if tokens & _AFFIRM:
+            action = self.pending_action
+            self.pending_action = None
+            try:
+                result = action()
+            except Exception as exc:  # noqa: BLE001
+                result = f"No pude completar la acción: {exc}"
+            self.events.put(("neo", result))
+            self._speak(result)
+            self.active_until = time.monotonic() + config.FOLLOWUP_SECONDS
+            return True
+        if tokens & _NEGATE:
+            self.pending_action = None
+            msg = "Entendido, Mr. C. Lo dejo así."
+            self.events.put(("neo", msg))
+            self._speak(msg)
+            self.active_until = time.monotonic() + config.FOLLOWUP_SECONDS
+            return True
+        return False
 
     def _resolve(self, text: str) -> tuple[bool, str]:
         if time.monotonic() < self.active_until:
@@ -226,7 +265,8 @@ class NeoApp:
 
     def _handle_event(self, kind: str, payload: str) -> None:
         if kind == "ready":
-            self._set_status(f"Escuchando... · STT en {payload} · {config.GROQ_MODEL}", NEO_FG)
+            brain_desc = self.brain.describe() if self.brain else config.OLLAMA_MODEL
+            self._set_status(f"Escuchando... · STT en {payload} · {brain_desc}", NEO_FG)
             self._append("", "NEO en línea. Aquí estoy, Mr. C.", "neo")
             self.tray.notify("NEO está activa y escuchando.", "NEO")
         elif kind == "fatal":
