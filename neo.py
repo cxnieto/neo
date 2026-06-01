@@ -1,0 +1,251 @@
+from __future__ import annotations
+
+import queue
+import sys
+import threading
+import time
+import tkinter as tk
+import unicodedata
+from tkinter import scrolledtext
+
+import numpy as np
+import pystray
+from PIL import Image, ImageDraw
+
+import config
+from brain import Brain
+from listener import Listener
+from stt import Transcriber
+from tts import Speaker
+
+BG = "#0a0e14"
+PANEL = "#10161f"
+ACCENT = "#33c4ff"
+USER_FG = "#8be9fd"
+NEO_FG = "#adf0c0"
+DIM = "#5a6b7a"
+WARN = "#ffb86c"
+ERR = "#ff5f56"
+FONT = ("Consolas", 12)
+
+
+def _normalize(text: str) -> str:
+    text = unicodedata.normalize("NFKD", text.lower())
+    text = text.encode("ascii", "ignore").decode("ascii")
+    return text.strip()
+
+
+class NeoApp:
+    def __init__(self, root: tk.Tk, start_hidden: bool) -> None:
+        self.root = root
+        self.events: queue.Queue[tuple[str, str]] = queue.Queue()
+        self.utterances: queue.Queue[np.ndarray] = queue.Queue()
+
+        self.transcriber: Transcriber | None = None
+        self.brain: Brain | None = None
+        self.speaker: Speaker | None = None
+        self.listener = Listener(self._on_utterance)
+
+        self.active_until = 0.0
+        self.speaking = False
+        self._wake_set = {_normalize(w) for w in config.WAKE_WORDS}
+
+        self._build_ui()
+        self.tray = self._build_tray()
+        threading.Thread(target=self.tray.run, daemon=True).start()
+        threading.Thread(target=self._worker, daemon=True).start()
+        self.root.after(50, self._drain_events)
+
+        self.root.protocol("WM_DELETE_WINDOW", self.hide_window)
+        if start_hidden:
+            self.root.withdraw()
+
+    # ---------- UI ----------
+    def _build_ui(self) -> None:
+        self.root.title("NEO")
+        self.root.configure(bg=BG)
+        self.root.geometry("760x520")
+        self.root.minsize(560, 400)
+
+        tk.Label(
+            self.root, text="N E O", font=("Consolas", 22, "bold"), fg=ACCENT, bg=BG
+        ).pack(pady=(16, 4))
+
+        self.status = tk.Label(
+            self.root, text="Iniciando...", font=("Consolas", 10), fg=DIM, bg=BG
+        )
+        self.status.pack()
+
+        box = tk.Frame(self.root, bg=ACCENT)
+        box.pack(fill="both", expand=True, padx=16, pady=12)
+        self.transcript = scrolledtext.ScrolledText(
+            box, wrap="word", font=FONT, bg=PANEL, fg="#e6edf3",
+            insertbackground="#e6edf3", relief="flat", padx=14, pady=14,
+            state="disabled", borderwidth=0,
+        )
+        self.transcript.pack(fill="both", expand=True, padx=2, pady=2)
+        self.transcript.tag_config("user", foreground=USER_FG, font=("Consolas", 12, "bold"))
+        self.transcript.tag_config("neo", foreground=NEO_FG)
+        self.transcript.tag_config("sys", foreground=DIM, font=("Consolas", 10, "italic"))
+
+        tk.Label(
+            self.root, text='Escucha activa · di  "Neo, ..."  para hablarle',
+            font=("Consolas", 11), fg=DIM, bg=BG,
+        ).pack(pady=(0, 14))
+
+    def _append(self, who: str, text: str, tag: str) -> None:
+        self.transcript.configure(state="normal")
+        if who:
+            self.transcript.insert("end", f"{who} ", tag)
+        self.transcript.insert("end", f"{text}\n\n", tag)
+        self.transcript.see("end")
+        self.transcript.configure(state="disabled")
+
+    def _set_status(self, text: str, color: str = DIM) -> None:
+        self.status.configure(text=text, fg=color)
+
+    # ---------- bandeja ----------
+    def _build_tray(self) -> pystray.Icon:
+        image = Image.new("RGB", (64, 64), BG)
+        draw = ImageDraw.Draw(image)
+        draw.ellipse((8, 8, 56, 56), outline=(51, 196, 255), width=4)
+        draw.text((24, 22), "N", fill=(51, 196, 255))
+        menu = pystray.Menu(
+            pystray.MenuItem("Mostrar / Ocultar", self._tray_toggle, default=True),
+            pystray.MenuItem("Pausar escucha", self._tray_pause, checked=lambda i: self.listener_paused()),
+            pystray.MenuItem("Salir", self._tray_quit),
+        )
+        return pystray.Icon("neo", image, "NEO", menu)
+
+    def listener_paused(self) -> bool:
+        return self.listener._paused.is_set()
+
+    def _tray_toggle(self, _icon=None, _item=None) -> None:
+        self.root.after(0, self._toggle_window)
+
+    def _tray_pause(self, _icon=None, _item=None) -> None:
+        if self.listener_paused():
+            self.listener.resume()
+            self.root.after(0, lambda: self._set_status("Escuchando...", NEO_FG))
+        else:
+            self.listener.pause()
+            self.root.after(0, lambda: self._set_status("Escucha en pausa", WARN))
+
+    def _tray_quit(self, _icon=None, _item=None) -> None:
+        self.listener.stop()
+        self.tray.stop()
+        self.root.after(0, self.root.destroy)
+
+    def _toggle_window(self) -> None:
+        if self.root.state() == "withdrawn":
+            self.show_window()
+        else:
+            self.hide_window()
+
+    def show_window(self) -> None:
+        self.root.deiconify()
+        self.root.lift()
+
+    def hide_window(self) -> None:
+        self.root.withdraw()
+
+    # ---------- audio ----------
+    def _on_utterance(self, audio: np.ndarray) -> None:
+        if not self.speaking:
+            self.utterances.put(audio)
+
+    def _worker(self) -> None:
+        try:
+            transcriber = Transcriber()
+            brain = Brain()
+            speaker = Speaker()
+        except Exception as exc:  # noqa: BLE001
+            self.events.put(("fatal", str(exc)))
+            return
+        self.transcriber, self.brain, self.speaker = transcriber, brain, speaker
+        self.listener.start()
+        self.events.put(("ready", transcriber.device))
+
+        while True:
+            audio = self.utterances.get()
+            try:
+                self._handle_utterance(audio)
+            except Exception as exc:  # noqa: BLE001
+                self.events.put(("error", str(exc)))
+
+    def _handle_utterance(self, audio: np.ndarray) -> None:
+        assert self.transcriber and self.brain and self.speaker
+        text = self.transcriber.transcribe(audio)
+        if not text:
+            return
+
+        directed, command = self._resolve(text)
+        if not directed:
+            return
+
+        if command:
+            self.events.put(("user", command))
+            reply = self.brain.ask(command)
+        else:
+            self.events.put(("user", text))
+            reply = "¿Dime, Mr. C?"
+
+        self.events.put(("neo", reply))
+        self._speak(reply)
+        self.active_until = time.monotonic() + config.FOLLOWUP_SECONDS
+
+    def _resolve(self, text: str) -> tuple[bool, str]:
+        if time.monotonic() < self.active_until:
+            return True, text.strip()
+        words = text.strip().split()
+        if not words:
+            return False, ""
+        first = _normalize(words[0]).strip(".,!?¿¡-")
+        if first in self._wake_set:
+            return True, " ".join(words[1:]).strip()
+        return False, ""
+
+    def _speak(self, text: str) -> None:
+        self.speaking = True
+        self.listener.pause()
+        try:
+            self.speaker.say(text)
+        finally:
+            self.listener.resume()
+            self.speaking = False
+
+    # ---------- eventos GUI ----------
+    def _drain_events(self) -> None:
+        try:
+            while True:
+                kind, payload = self.events.get_nowait()
+                self._handle_event(kind, payload)
+        except queue.Empty:
+            pass
+        self.root.after(50, self._drain_events)
+
+    def _handle_event(self, kind: str, payload: str) -> None:
+        if kind == "ready":
+            self._set_status(f"Escuchando... · STT en {payload} · {config.GROQ_MODEL}", NEO_FG)
+            self._append("", "NEO en línea. Aquí estoy, Mr. C.", "neo")
+            self.tray.notify("NEO está activa y escuchando.", "NEO")
+        elif kind == "fatal":
+            self._set_status("Error de arranque", ERR)
+            self._append("[Sistema]", payload, "sys")
+        elif kind == "user":
+            self._append("Mr. C:", payload, "user")
+        elif kind == "neo":
+            self._append("NEO:", payload, "neo")
+        elif kind == "error":
+            self._append("[Error]", payload, "sys")
+
+
+def main() -> None:
+    start_hidden = "--hidden" in sys.argv
+    root = tk.Tk()
+    NeoApp(root, start_hidden)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
