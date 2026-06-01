@@ -1,0 +1,112 @@
+from __future__ import annotations
+
+import re
+import unicodedata
+from dataclasses import dataclass
+from typing import Callable
+
+import pc_control as pc
+
+
+@dataclass
+class Command:
+    """Orden reconocida de forma determinista (sin LLM).
+
+    - mode "do": se ejecuta ``run`` y se dice lo que devuelve.
+    - mode "confirm": acción sensible; se dice ``prompt`` y se espera un "sí".
+    """
+
+    mode: str
+    run: Callable[[], str]
+    prompt: str = ""
+
+
+def _norm(text: str) -> str:
+    text = unicodedata.normalize("NFKD", text.lower())
+    text = text.encode("ascii", "ignore").decode("ascii")
+    return " ".join(text.split())
+
+
+_FILLER = {
+    "el", "la", "los", "las", "un", "una", "mi", "mis", "me", "porfa",
+    "app", "aplicacion", "programa", "ventana", "por", "favor", "porfavor",
+    "ya", "ahora", "pues", "de",
+}
+
+_OPEN_VERBS = ("abreme", "abre", "abrir", "inicia", "iniciar", "lanza", "lanzar",
+               "ejecuta", "ejecutar", "arranca", "arrancar", "pon", "ponme")
+_CLOSE_VERBS = ("cierra", "cerrar", "mata", "matar", "termina", "terminar", "quita")
+_DICTATE_VERBS = ("escribe", "escribir", "dicta", "dictar", "teclea", "teclear", "anota")
+
+
+def _clean_target(words: list[str]) -> str:
+    return " ".join(w for w in words if w not in _FILLER).strip()
+
+
+def parse(text: str) -> Command | None:
+    raw = text.strip()
+    n = _norm(raw)
+    if not n:
+        return None
+    words = n.split()
+    first = words[0]
+
+    # --- dictado (preserva el texto original) ---
+    for verb in _DICTATE_VERBS:
+        m = re.match(rf"\s*{verb}\b[:,]?\s*(.+)", raw, re.IGNORECASE)
+        if m:
+            payload = m.group(1).strip()
+            return Command("do", lambda p=payload: pc.type_text(p))
+
+    # --- abrir app ---
+    if first in _OPEN_VERBS and len(words) > 1:
+        target = _clean_target(words[1:])
+        if target:
+            return Command("do", lambda t=target: pc.open_app(t))
+
+    # --- cerrar app ---
+    if first in _CLOSE_VERBS and len(words) > 1:
+        target = _clean_target(words[1:])
+        if target:
+            return Command("do", lambda t=target: pc.close_app(t))
+
+    # --- volumen ---
+    if "volumen" in n or "sonido" in n:
+        if any(w in n for w in ("silencia", "silencio", "mutea", "mute", "mutealo")):
+            return Command("do", lambda: pc.set_volume("silenciar"))
+        if any(w in n for w in ("sube", "subir", "aumenta", "mas", "arriba")):
+            return Command("do", lambda: pc.set_volume("subir"))
+        if any(w in n for w in ("baja", "bajar", "reduce", "menos", "abajo")):
+            return Command("do", lambda: pc.set_volume("bajar"))
+    if first in ("silencia", "silencio", "mutea", "muteate"):
+        return Command("do", lambda: pc.set_volume("silenciar"))
+
+    # --- multimedia ---
+    if re.search(r"\b(siguiente|proxima|pasa|cambia)\b.*\b(cancion|tema|musica|pista)\b", n) \
+            or "siguiente cancion" in n:
+        return Command("do", lambda: pc.media_control("siguiente"))
+    if n in ("anterior", "cancion anterior", "tema anterior") \
+            or re.search(r"\b(anterior|previa|regresa)\b.*\b(cancion|tema|musica|pista)\b", n):
+        return Command("do", lambda: pc.media_control("anterior"))
+    if any(p in n for p in ("pausa la musica", "pausa la cancion", "deten la musica",
+                            "para la musica", "pausa")):
+        return Command("do", lambda: pc.media_control("pausa"))
+    if any(p in n for p in ("reproduce la musica", "reanuda", "pon la musica",
+                            "continua la musica", "play")):
+        return Command("do", lambda: pc.media_control("play"))
+
+    # --- captura de pantalla ---
+    if any(p in n for p in ("captura", "screenshot", "pantallazo", "captura de pantalla")):
+        return Command("do", pc.take_screenshot)
+
+    # --- sistema (sensibles: requieren confirmación) ---
+    if re.search(r"\bapag", n) and not re.search(r"\bapag\w* (la )?(luz|pantalla|monitor)", n):
+        return Command("confirm", pc.shutdown_pc, "¿Confirmas que apague la PC, Mr. C?")
+    if re.search(r"\breinici", n):
+        return Command("confirm", pc.restart_pc, "¿Confirmas que reinicie la PC, Mr. C?")
+    if re.search(r"\b(suspende|suspender|duerme|hiberna)\b", n):
+        return Command("confirm", pc.sleep_pc, "¿Confirmas que suspenda la PC, Mr. C?")
+    if re.search(r"\bbloque", n) and any(w in n for w in ("pc", "sesion", "pantalla", "computadora", "equipo")):
+        return Command("confirm", pc.lock_pc, "¿Confirmas que bloquee la sesión, Mr. C?")
+
+    return None

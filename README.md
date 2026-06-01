@@ -14,9 +14,10 @@ micrófono → VAD (escucha activa) → wake word "Neo" → STT (Whisper) → ce
 
 - **Escucha / VAD:** `sounddevice` + `webrtcvad` — detecta turnos de voz con preroll y cierre por silencio.
 - **STT:** `faster-whisper` (local, GPU NVIDIA con fallback automático a CPU).
-- **Cerebro:** **Ollama local** (`qwen2.5:7b-instruct`, sin API) con *tool calling*; respaldo opcional a Groq si Ollama no responde.
-- **Control de la PC:** abrir/cerrar apps, volumen, multimedia, dictar texto y, con confirmación verbal, bloquear/suspender/reiniciar/apagar.
-- **TTS:** `edge-tts` — voces neuronales en español (`es-MX-JorgeNeural` por defecto).
+- **Cerebro:** **Ollama local** (`qwen2.5:7b-instruct`, sin API). En modo híbrido solo conversa; respaldo opcional a Groq.
+- **Órdenes (híbrido):** `intents.py` reconoce comandos de forma determinista (sin LLM) y los ejecuta al instante; lo demás va al cerebro.
+- **Control de la PC:** abrir/cerrar apps (vía accesos directos del menú Inicio), volumen, multimedia, dictar texto y, con confirmación verbal, bloquear/suspender/reiniciar/apagar.
+- **TTS:** **Piper** — voz neural **100% local y offline** (`es_MX-ald-medium`); respaldo opcional a `edge-tts`.
 - **Interfaz:** HUD en Tkinter + icono de bandeja (`pystray`).
 
 ## Requisitos locales
@@ -25,6 +26,8 @@ micrófono → VAD (escucha activa) → wake word "Neo" → STT (Whisper) → ce
   ```powershell
   ollama pull qwen2.5:7b-instruct
   ```
+- **Piper** (voz local): binario en `piper\piper.exe` y voz en `voices\es_MX-ald-medium.onnx`
+  (+ su `.onnx.json`). Se descargan de las releases de Piper y de `rhasspy/piper-voices` en HuggingFace.
 
 ## Configuración
 

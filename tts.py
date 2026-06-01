@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-import asyncio
-import io
+import json
+import subprocess
+from pathlib import Path
 
-import av
-import edge_tts
 import numpy as np
 import sounddevice as sd
 
@@ -12,34 +11,72 @@ import config
 
 
 class Speaker:
+    """Voz de salida. Por defecto Piper (neural, 100% local). Respaldo: edge-tts."""
+
     def __init__(self) -> None:
         self.enabled = config.TTS_ENABLED
-        self.voice = config.TTS_VOICE
-        self.rate = config.TTS_RATE
+        self.engine = config.TTS_ENGINE
+        self._sample_rate = 22050
+
+        if self.engine == "piper":
+            self._piper = Path(config.PIPER_EXE)
+            self._voice = Path(config.PIPER_VOICE)
+            if not self._piper.exists() or not self._voice.exists():
+                print("[TTS] Piper no encontrado; uso edge-tts como respaldo.")
+                self.engine = "edge"
+            else:
+                self._sample_rate = self._read_sample_rate()
+
+    def _read_sample_rate(self) -> int:
+        try:
+            meta = json.loads(Path(f"{self._voice}.json").read_text(encoding="utf-8"))
+            return int(meta["audio"]["sample_rate"])
+        except Exception:  # noqa: BLE001
+            return 22050
 
     def say(self, text: str) -> None:
-        if not self.enabled or not text:
+        if not self.enabled or not text.strip():
             return
         try:
-            mp3 = asyncio.run(self._synthesize(text))
-            audio, rate = self._decode(mp3)
+            if self.engine == "piper":
+                audio, rate = self._piper_pcm(text), self._sample_rate
+            else:
+                audio, rate = self._edge_pcm(text)
             if audio.size:
                 sd.play(audio, rate)
                 sd.wait()
         except Exception as exc:  # noqa: BLE001
             print(f"[TTS] error: {exc}")
 
-    async def _synthesize(self, text: str) -> bytes:
-        communicate = edge_tts.Communicate(text, self.voice, rate=self.rate)
-        buf = bytearray()
-        async for chunk in communicate.stream():
-            if chunk["type"] == "audio":
-                buf.extend(chunk["data"])
-        return bytes(buf)
+    # ---------- Piper (local) ----------
+    def _piper_pcm(self, text: str) -> np.ndarray:
+        proc = subprocess.run(
+            [str(self._piper), "--model", str(self._voice), "--output-raw"],
+            input=text.encode("utf-8"),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=30,
+        )
+        return np.frombuffer(proc.stdout, dtype=np.int16)
 
-    @staticmethod
-    def _decode(mp3_bytes: bytes) -> tuple[np.ndarray, int]:
-        container = av.open(io.BytesIO(mp3_bytes))
+    # ---------- edge-tts (nube, respaldo) ----------
+    def _edge_pcm(self, text: str) -> tuple[np.ndarray, int]:
+        import asyncio
+        import io
+
+        import av
+        import edge_tts
+
+        async def synth() -> bytes:
+            communicate = edge_tts.Communicate(text, config.TTS_VOICE, rate=config.TTS_RATE)
+            buf = bytearray()
+            async for chunk in communicate.stream():
+                if chunk["type"] == "audio":
+                    buf.extend(chunk["data"])
+            return bytes(buf)
+
+        mp3 = asyncio.run(asyncio.wait_for(synth(), timeout=15))
+        container = av.open(io.BytesIO(mp3))
         stream = container.streams.audio[0]
         rate = stream.rate
         resampler = av.audio.resampler.AudioResampler(format="flt", layout="mono", rate=rate)

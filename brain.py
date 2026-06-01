@@ -101,7 +101,7 @@ class Brain:
             resp = self._ollama.chat(
                 model=config.OLLAMA_MODEL,
                 messages=work,
-                tools=tools.TOOLS if config.PC_CONTROL_ENABLED else None,
+                tools=tools.TOOLS if config.BRAIN_USE_TOOLS else None,
                 options={"num_predict": config.MAX_TOKENS},
             )
             msg = resp["message"]

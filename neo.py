@@ -13,6 +13,7 @@ import pystray
 from PIL import Image, ImageDraw
 
 import config
+import intents
 from brain import Brain
 from listener import Listener
 from stt import Transcriber
@@ -193,18 +194,28 @@ class NeoApp:
 
         self.events.put(("user", command or text))
 
+        # 1) ¿hay una acción sensible esperando confirmación?
         if self.pending_action is not None:
             if self._answer_confirmation(command or text):
                 return
-            # No fue un sí/no claro: sigue como una petición nueva.
-            self.pending_action = None
+            self.pending_action = None  # no fue sí/no: se trata como petición nueva
 
-        if command:
-            reply = self.brain.ask(command)
-            if self.brain.pending is not None:
-                self.pending_action = self.brain.pending[0]
-        else:
+        if not command:
             reply = "¿Dime, Mr. C?"
+        else:
+            cmd = intents.parse(command)
+            if cmd is not None:
+                # 2) orden determinista (fiable, sin LLM)
+                if cmd.mode == "confirm":
+                    self.pending_action = cmd.run
+                    reply = cmd.prompt
+                else:
+                    reply = cmd.run()
+            else:
+                # 3) conversación con el cerebro local
+                reply = self.brain.ask(command)
+                if self.brain.pending is not None:
+                    self.pending_action = self.brain.pending[0]
 
         self.events.put(("neo", reply))
         self._speak(reply)

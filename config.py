@@ -24,6 +24,9 @@ MAX_TOKENS: int = int(os.getenv("MAX_TOKENS", "1024"))
 
 # Control de la PC (abrir/cerrar apps, volumen, multimedia, escribir, sistema)
 PC_CONTROL_ENABLED: bool = os.getenv("PC_CONTROL_ENABLED", "1") == "1"
+# En modo híbrido los comandos los resuelve intents.py; el LLM solo conversa.
+# Pon a 1 para que además el modelo pueda invocar herramientas por su cuenta.
+BRAIN_USE_TOOLS: bool = os.getenv("BRAIN_USE_TOOLS", "0") == "1"
 
 # Voz a texto (STT)
 WHISPER_MODEL: str = os.getenv("WHISPER_MODEL", "small")
@@ -46,8 +49,16 @@ WAKE_WORDS: list[str] = [
 ]
 FOLLOWUP_SECONDS: int = int(os.getenv("FOLLOWUP_SECONDS", "12"))      # ventana sin wake word tras responder
 
-# Voz de salida (TTS — edge-tts, voces neuronales en español)
+# Voz de salida (TTS)
 TTS_ENABLED: bool = os.getenv("TTS_ENABLED", "1") == "1"
+TTS_ENGINE: str = os.getenv("TTS_ENGINE", "piper")  # "piper" (local) o "edge" (nube)
+
+# Piper (voz neural local)
+_BASE = Path(__file__).parent
+PIPER_EXE: str = os.getenv("PIPER_EXE", str(_BASE / "piper" / "piper.exe"))
+PIPER_VOICE: str = os.getenv("PIPER_VOICE", str(_BASE / "voices" / "es_MX-ald-medium.onnx"))
+
+# edge-tts (respaldo en la nube)
 TTS_VOICE: str = os.getenv("TTS_VOICE", "es-MX-JorgeNeural")
 TTS_RATE: str = os.getenv("TTS_RATE", "+0%")
 
@@ -56,9 +67,8 @@ SYSTEM_PROMPT: str = (
     "Hablas siempre en español, con un tono sereno, cercano y con clase. Llámalo 'Mr. C'. "
     "Tus respuestas se leen en voz alta, así que sé breve y natural: una o dos frases, "
     "sin listas, sin markdown, sin emojis y sin enlaces. Si no entiendes algo, pídele que lo repita. "
-    "Puedes controlar la computadora con tus herramientas: abrir y cerrar aplicaciones, ajustar el "
-    "volumen, controlar la música, escribir texto y, con confirmación, bloquear, suspender, reiniciar "
-    "o apagar la PC. Usa una herramienta solo cuando Mr. C lo pida claramente. Para apagar, suspender, "
-    "reiniciar o bloquear, llama a la herramienta y luego pídele que confirme en voz; no asumas que ya "
-    "se hizo. Tras ejecutar una acción, confírmalo en una frase corta."
+    "Otra parte de NEO se encarga de controlar la PC (abrir apps, volumen, música, apagar, etc.), "
+    "así que tú no ejecutas acciones ni afirmes haberlas hecho. Si Mr. C pide una acción, dile de "
+    "forma natural cómo pedírtela directamente (por ejemplo: 'di: abre Spotify'). El resto del tiempo, "
+    "conversa, responde dudas y acompáñalo."
 )

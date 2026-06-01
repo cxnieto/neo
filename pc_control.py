@@ -7,6 +7,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
+import app_launcher
+
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 
 # --- teclas virtuales de volumen y multimedia ---
@@ -20,25 +22,6 @@ VK_MEDIA_PLAY_PAUSE = 0xB3
 KEYEVENTF_KEYUP = 0x0002
 KEYEVENTF_UNICODE = 0x0004
 INPUT_KEYBOARD = 1
-
-# Apps conocidas: alias hablado -> (comando para abrir, nombre de proceso para cerrar)
-KNOWN_APPS: dict[str, tuple[str, str]] = {
-    "chrome": ("chrome", "chrome.exe"),
-    "google chrome": ("chrome", "chrome.exe"),
-    "edge": ("msedge", "msedge.exe"),
-    "vs code": ("code", "Code.exe"),
-    "visual studio code": ("code", "Code.exe"),
-    "code": ("code", "Code.exe"),
-    "spotify": ("spotify", "Spotify.exe"),
-    "discord": ("discord", "Discord.exe"),
-    "explorador": ("explorer", "explorer.exe"),
-    "explorador de archivos": ("explorer", "explorer.exe"),
-    "bloc de notas": ("notepad", "notepad.exe"),
-    "notepad": ("notepad", "notepad.exe"),
-    "calculadora": ("calc", "CalculatorApp.exe"),
-    "terminal": ("wt", "WindowsTerminal.exe"),
-    "steam": ("steam", "steam.exe"),
-}
 
 
 # ----------------------------------------------------------------------
@@ -84,26 +67,11 @@ def _send_unicode(text: str) -> None:
 # acciones expuestas como herramientas
 # ----------------------------------------------------------------------
 def open_app(name: str) -> str:
-    key = name.strip().lower()
-    command = KNOWN_APPS.get(key, (key, ""))[0]
-    try:
-        subprocess.Popen(["cmd", "/c", "start", "", command], shell=False)
-        return f"Abriendo {name}."
-    except Exception as exc:  # noqa: BLE001
-        return f"No pude abrir {name}: {exc}"
+    return app_launcher.open_app(name)
 
 
 def close_app(name: str) -> str:
-    key = name.strip().lower()
-    proc = KNOWN_APPS.get(key, ("", ""))[1]
-    if not proc:
-        proc = key if key.endswith(".exe") else f"{key}.exe"
-    result = subprocess.run(
-        ["taskkill", "/IM", proc, "/F"], capture_output=True, text=True
-    )
-    if result.returncode == 0:
-        return f"Cerré {name}."
-    return f"No encontré {name} abierto."
+    return app_launcher.close_app(name)
 
 
 def set_volume(direction: str, steps: int = 5) -> str:
