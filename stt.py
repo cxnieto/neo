@@ -73,6 +73,7 @@ class Transcriber:
         segments, _ = self.model.transcribe(
             audio,
             language=config.WHISPER_LANGUAGE,
+            beam_size=1,
             vad_filter=True,
         )
         return " ".join(seg.text.strip() for seg in segments).strip()
