@@ -16,10 +16,16 @@ BRAIN_FALLBACK_GROQ: bool = os.getenv("BRAIN_FALLBACK_GROQ", "1") == "1"
 # Cerebro local (Ollama)
 OLLAMA_HOST: str = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
 OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen2.5:7b-instruct")
+# Autoarranque: si Ollama no responde, NEO lo levanta por su cuenta (modo offline autosuficiente)
+OLLAMA_AUTOSTART: bool = os.getenv("OLLAMA_AUTOSTART", "1") == "1"
+_DEFAULT_OLLAMA_EXE = Path(os.getenv("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama.exe"
+OLLAMA_EXE: str = os.getenv("OLLAMA_EXE", str(_DEFAULT_OLLAMA_EXE) if _DEFAULT_OLLAMA_EXE.exists() else "")
 
 # Cerebro de respaldo (Groq)
 GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
-GROQ_MODEL: str = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+GROQ_MODEL: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+# Esfuerzo de razonamiento para modelos gpt-oss: "low" (rápido, ideal para voz), "medium", "high"
+GROQ_REASONING_EFFORT: str = os.getenv("GROQ_REASONING_EFFORT", "low")
 MAX_TOKENS: int = int(os.getenv("MAX_TOKENS", "1024"))
 
 # Control de la PC (abrir/cerrar apps, volumen, multimedia, escribir, sistema)

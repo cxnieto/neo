@@ -45,17 +45,53 @@ class Brain:
         from ollama import Client
 
         client = Client(host=config.OLLAMA_HOST)
-        last: Exception | None = None
-        # Al iniciar sesión, el servicio de Ollama puede tardar en levantar.
-        for attempt in range(8):
+
+        def alive() -> bool:
             try:
                 client.list()  # comprueba que el servicio responde
+                return True
+            except Exception:  # noqa: BLE001
+                return False
+
+        if alive():
+            return client
+
+        # Ollama no responde. En modo offline autosuficiente, NEO lo levanta.
+        if config.OLLAMA_AUTOSTART:
+            self._spawn_ollama()
+
+        last: Exception | None = None
+        # El servidor puede tardar en levantar (más aún recién iniciada la sesión).
+        for _ in range(20):
+            try:
+                client.list()
                 return client
             except Exception as exc:  # noqa: BLE001
                 last = exc
                 time.sleep(1.5)
         print(f"[Brain] Ollama no disponible tras varios intentos: {last}")
         return None
+
+    def _spawn_ollama(self) -> None:
+        import os
+        import shutil
+        import subprocess
+
+        exe = config.OLLAMA_EXE or shutil.which("ollama") or ""
+        if not exe or not os.path.exists(exe):
+            print("[Brain] No encontré ollama.exe para autoarrancar el cerebro local.")
+            return
+        try:
+            flags = 0x08000000 if os.name == "nt" else 0  # CREATE_NO_WINDOW
+            subprocess.Popen(
+                [exe, "serve"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=flags,
+            )
+            print("[Brain] Ollama lanzado por NEO (modo offline).")
+        except Exception as exc:  # noqa: BLE001
+            print(f"[Brain] No pude lanzar Ollama: {exc}")
 
     def _init_groq(self):
         try:
@@ -129,13 +165,16 @@ class Brain:
 
     # ---------- Groq (respaldo conversacional, sin herramientas) ----------
     def _ask_groq(self) -> str:
-        completion = self._groq.chat.completions.create(
-            model=config.GROQ_MODEL,
-            max_tokens=config.MAX_TOKENS,
-            messages=[
+        params = {
+            "model": config.GROQ_MODEL,
+            "max_tokens": config.MAX_TOKENS,
+            "messages": [
                 {"role": m["role"], "content": m["content"]}
                 for m in self.history
                 if m["role"] in ("system", "user", "assistant") and m.get("content")
             ],
-        )
+        }
+        if "gpt-oss" in config.GROQ_MODEL:
+            params["reasoning_effort"] = config.GROQ_REASONING_EFFORT
+        completion = self._groq.chat.completions.create(**params)
         return (completion.choices[0].message.content or "").strip()
