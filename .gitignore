@@ -5,4 +5,5 @@ __pycache__/
 piper/
 voices/
 memory.db
+learning.db
 neo.log*

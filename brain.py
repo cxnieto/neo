@@ -121,10 +121,11 @@ class Brain:
         return f"{config.AGENT_PROMPT}\n\n{block}" if block else config.AGENT_PROMPT
 
     # ---------- modo agente: propone (no ejecuta) ----------
-    def propose_raw(self, text: str) -> tuple[str, list[dict[str, Any]]]:
+    def propose_raw(self, text: str, hints: str = "") -> tuple[str, list[dict[str, Any]]]:
         """Una ronda con el LLM en modo agente.
 
         Devuelve ``(texto, tool_calls)`` SIN ejecutar herramientas ni hacer loop.
+        ``hints`` es un bloque few-shot de experiencias pasadas que se anexa al prompt.
         Cada tool-call se normaliza a ``{"name", "args"}``. Si no hay cerebro local
         degrada a conversación de respaldo (texto, sin acciones).
         """
@@ -132,9 +133,10 @@ class Brain:
         if self._ollama is None:
             return (self.ask(text), [])
 
-        messages: list[Any] = [
-            {"role": "system", "content": self._agent_system_content()}
-        ]
+        system = self._agent_system_content()
+        if hints:
+            system = f"{system}\n\n{hints}"
+        messages: list[Any] = [{"role": "system", "content": system}]
         messages += [
             m for m in self.history
             if m["role"] in ("user", "assistant") and m.get("content")

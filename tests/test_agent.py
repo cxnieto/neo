@@ -12,7 +12,7 @@ class FakeBrain:
     def __init__(self, ret):
         self._ret = ret
 
-    def propose_raw(self, text):
+    def propose_raw(self, text, hints=""):
         return self._ret
 
 
@@ -116,7 +116,7 @@ class TestPropose(unittest.TestCase):
 
     def test_cerebro_explota(self):
         class Boom:
-            def propose_raw(self, text):
+            def propose_raw(self, text, hints=""):
                 raise RuntimeError("ollama caído")
 
         res = agent.propose(Boom(), "x")

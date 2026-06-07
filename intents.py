@@ -5,6 +5,7 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Callable
 
+import learning
 import memory
 import pc_control as pc
 
@@ -52,6 +53,23 @@ def parse(text: str) -> Command | None:
     words = n.split()
     raw_words = raw.split()
     first = words[0]
+
+    # --- aprendizaje: enseñar un alias ("cuando diga X abre Y") ---
+    m = re.match(
+        r"\s*cuando\s+diga\s+(.+?)\s+(?:abre|abres|abrir|inicia|lanza)\s+(.+)",
+        raw, re.IGNORECASE,
+    )
+    if m:
+        phrase, target = m.group(1).strip(), m.group(2).strip()
+        if phrase and target:
+            return Command("do", lambda p=phrase, t=target: learning.add_alias(p, t))
+
+    # --- aprendizaje: olvidar un alias (antes del "olvida" de memoria) ---
+    if first in ("olvida", "olvidate", "olvidame") and "alias" in words:
+        idx = words.index("alias")
+        phrase = " ".join(raw_words[idx + 1:]).strip()
+        if phrase:
+            return Command("do", lambda p=phrase: learning.forget_alias(p))
 
     # --- memoria: guardar un hecho (preserva tildes/mayúsculas del original) ---
     if first in ("recuerda", "recuerdame", "memoriza", "recordar") and len(words) > 1:

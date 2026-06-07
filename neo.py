@@ -16,6 +16,7 @@ from PIL import Image, ImageDraw
 import agent
 import config
 import intents
+import learning
 import logsetup
 from brain import Brain
 from listener import Listener
@@ -66,6 +67,7 @@ class NeoApp:
         self.speaking = False
         self.pending_action = None
         self.pending_plan: agent.Plan | None = None
+        self._pending_request = ""
         self._wake_set = {_normalize(w) for w in config.WAKE_WORDS}
 
         self._build_ui()
@@ -260,8 +262,13 @@ class NeoApp:
         result = agent.propose(self.brain, command)
         if result.plan is not None:
             self.pending_plan = result.plan
+            self._pending_request = command  # para registrar la experiencia con el sí/no
             return result.plan.summary()
         return result.speech or "¿Me lo repites, Mr. C?"
+
+    @staticmethod
+    def _plan_steps(plan: agent.Plan) -> list[dict]:
+        return [{"name": s.name, "args": s.args} for s in plan.steps]
 
     def _answer_confirmation(self, text: str) -> bool:
         """Resuelve un sí/no pendiente. Devuelve True si ya gestionó el turno."""
@@ -269,11 +276,15 @@ class NeoApp:
         if tokens & _AFFIRM:
             if self.pending_plan is not None:
                 plan = self.pending_plan
+                request = self._pending_request
                 self.pending_plan = None
+                outcome = "ok"
                 try:
                     result = plan.execute()
                 except Exception as exc:  # noqa: BLE001
                     result = f"No pude completar el plan: {exc}"
+                    outcome = "failed"
+                learning.record(request, self._plan_steps(plan), outcome)
             else:
                 action = self.pending_action
                 self.pending_action = None
@@ -286,6 +297,10 @@ class NeoApp:
             self.active_until = time.monotonic() + config.FOLLOWUP_SECONDS
             return True
         if tokens & _NEGATE:
+            if self.pending_plan is not None:
+                learning.record(
+                    self._pending_request, self._plan_steps(self.pending_plan), "rejected"
+                )
             self.pending_action = None
             self.pending_plan = None
             msg = "Entendido, Mr. C. Lo dejo así."

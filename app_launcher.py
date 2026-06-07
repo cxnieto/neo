@@ -6,6 +6,8 @@ import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
+import learning
+
 # Apps de sistema / UWP que no aparecen como .lnk en el menú Inicio.
 BUILTINS: dict[str, str] = {
     "calculadora": "calc:",
@@ -84,6 +86,10 @@ def _best_match(query: str) -> Path | None:
 
 
 def open_app(name: str) -> str:
+    # Alias aprendido ("el navegador" -> "Brave"): tiene prioridad sobre la búsqueda.
+    alias = learning.resolve_alias(name)
+    if alias:
+        name = alias
     key = _norm(name)
 
     if key in BUILTINS:

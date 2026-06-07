@@ -80,6 +80,12 @@ MEMORY_MAX_FACTS: int = int(os.getenv("MEMORY_MAX_FACTS", "50"))
 # Cuántos hechos lee NEO en voz alta al preguntarle "¿qué recuerdas?" (el resto los resume)
 MEMORY_RECALL_SPOKEN: int = int(os.getenv("MEMORY_RECALL_SPOKEN", "6"))
 
+# Aprendizaje (experiencias que funcionaron + alias explícitos, SQLite local)
+LEARNING_ENABLED: bool = os.getenv("LEARNING_ENABLED", "1") == "1"
+LEARNING_DB: str = os.getenv("LEARNING_DB", str(_BASE / "learning.db"))
+# Cuántos ejemplos de experiencias pasadas se inyectan al agente como few-shot
+LEARNING_HINTS: int = int(os.getenv("LEARNING_HINTS", "3"))
+
 # Personalidad en datos: los prompts se arman desde personality.json (ver persona.py).
 SYSTEM_PROMPT: str = persona.system_prompt()
 
