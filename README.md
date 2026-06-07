@@ -103,4 +103,6 @@ al iniciar sesión.
 - [x] Memoria persistente (hechos de largo plazo sobre Mr. C, SQLite)
 - [x] Modo agente con plan confirmado (órdenes compuestas / por objetivo)
 - [x] Personalidad en datos (`personality.json`)
-- [ ] Planificación multi-paso dependiente · aprendizaje · visión (VLM)
+- [x] Aprendizaje (experiencias que funcionaron + alias explícitos)
+- [x] Visión: leer/describir la pantalla (`vision.py`, requiere `ollama pull moondream`)
+- [ ] Planificación multi-paso dependiente · skills por módulos · endurecer seguridad
