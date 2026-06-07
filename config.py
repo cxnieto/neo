@@ -70,6 +70,12 @@ PIPER_VOICE: str = os.getenv("PIPER_VOICE", str(_BASE / "voices" / "es_MX-ald-me
 TTS_VOICE: str = os.getenv("TTS_VOICE", "es-MX-JorgeNeural")
 TTS_RATE: str = os.getenv("TTS_RATE", "+0%")
 
+# Memoria persistente (hechos de largo plazo sobre Mr. C, SQLite local)
+MEMORY_ENABLED: bool = os.getenv("MEMORY_ENABLED", "1") == "1"
+MEMORY_DB: str = os.getenv("MEMORY_DB", str(_BASE / "memory.db"))
+# Tope de hechos que se inyectan en el system prompt del cerebro
+MEMORY_MAX_FACTS: int = int(os.getenv("MEMORY_MAX_FACTS", "50"))
+
 SYSTEM_PROMPT: str = (
     "Eres NEO, la inteligencia artificial personal de Mr. C (Christian) que vive en su computadora. "
     "Hablas siempre en español, con un tono sereno, cercano y con clase. Llámalo 'Mr. C'. "

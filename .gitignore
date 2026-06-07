@@ -4,3 +4,4 @@ __pycache__/
 .env
 piper/
 voices/
+memory.db

@@ -5,6 +5,7 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Callable
 
+import memory
 import pc_control as pc
 
 
@@ -49,7 +50,38 @@ def parse(text: str) -> Command | None:
     if not n:
         return None
     words = n.split()
+    raw_words = raw.split()
     first = words[0]
+
+    # --- memoria: guardar un hecho (preserva tildes/mayúsculas del original) ---
+    if first in ("recuerda", "recuerdame", "memoriza", "recordar") and len(words) > 1:
+        rest = raw_words[1:]
+        if rest and _norm(rest[0]) == "que":
+            rest = rest[1:]
+        payload = " ".join(rest).strip()
+        if payload:
+            return Command("do", lambda p=payload: memory.remember(p))
+    if first == "ten" and len(words) > 2 and words[1] in ("presente", "en"):
+        drop = 3 if words[1] == "en" else 2  # "ten en cuenta" / "ten presente"
+        rest = raw_words[drop:]
+        if rest and _norm(rest[0]) == "que":
+            rest = rest[1:]
+        payload = " ".join(rest).strip()
+        if payload:
+            return Command("do", lambda p=payload: memory.remember(p))
+
+    # --- memoria: olvidar ---
+    if first in ("olvida", "olvidate", "olvidame") and len(words) > 1:
+        rest = raw_words[1:]
+        while rest and _norm(rest[0]) in ("lo", "de", "que"):
+            rest = rest[1:]
+        query = " ".join(rest).strip()
+        if query:
+            return Command("do", lambda q=query: memory.forget(q))
+
+    # --- memoria: consultar ---
+    if re.search(r"\bque (recuerdas|sabes)\b", n) or "tienes en memoria" in n:
+        return Command("do", memory.recall)
 
     # --- dictado (preserva el texto original) ---
     for verb in _DICTATE_VERBS:

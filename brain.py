@@ -4,6 +4,7 @@ import json
 from typing import Any, Callable
 
 import config
+import memory
 import tools
 
 MAX_TOOL_ROUNDS = 5
@@ -107,9 +108,19 @@ class Brain:
             return f"local · {config.OLLAMA_MODEL}"
         return f"groq · {config.GROQ_MODEL}"
 
+    # ---------- system prompt (con memoria persistente) ----------
+    def _system_content(self) -> str:
+        block = memory.prompt_block()
+        return f"{config.SYSTEM_PROMPT}\n\n{block}" if block else config.SYSTEM_PROMPT
+
     # ---------- API pública ----------
     def ask(self, text: str) -> str:
         self.pending = None
+        # Refresca el system prompt con los hechos guardados (incl. esta sesión).
+        if self.history and self.history[0]["role"] == "system":
+            self.history[0]["content"] = self._system_content()
+        else:
+            self.history.insert(0, {"role": "system", "content": self._system_content()})
         self.history.append({"role": "user", "content": text})
 
         if self._ollama is not None:
