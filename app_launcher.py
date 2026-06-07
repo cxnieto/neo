@@ -115,11 +115,13 @@ def close_app(name: str) -> str:
     )
     if result.returncode == 0:
         return f"Cerré {name}."
-    # intento por título de ventana
+    # intento por título de ventana. taskkill devuelve 0 si cerró algo y 1 si no
+    # encontró coincidencias; no dependemos del texto de salida (se localiza al
+    # idioma de Windows: "SUCCESS"/"CORRECTO"/...).
     result = subprocess.run(
         ["taskkill", "/FI", f"WINDOWTITLE eq {name}*", "/F"],
         capture_output=True, text=True,
     )
-    if result.returncode == 0 and "SUCCESS" in result.stdout:
+    if result.returncode == 0:
         return f"Cerré {name}."
     return f"No encontré {name} abierto, Mr. C."

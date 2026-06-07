@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 from pathlib import Path
 from typing import Any
+
+log = logging.getLogger("neo.persona")
 
 _BASE = Path(__file__).parent
 _PATH = Path(os.getenv("PERSONALITY_FILE", str(_BASE / "personality.json")))
@@ -44,8 +47,8 @@ def load(path: str | Path | None = None) -> dict[str, Any]:
                 for key, value in user.items():
                     if value not in (None, "", []):
                         data[key] = value
-    except Exception as exc:  # noqa: BLE001
-        print(f"[Persona] No pude leer {target}: {exc}. Uso la personalidad por defecto.")
+    except Exception:  # noqa: BLE001
+        log.warning("No pude leer %s; uso la personalidad por defecto.", target, exc_info=True)
     return data
 
 

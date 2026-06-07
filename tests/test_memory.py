@@ -5,7 +5,36 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import config
 import memory
+
+
+class TestRecallVoz(unittest.TestCase):
+    """recall() no debe recitar 50 hechos en voz: lee unos pocos y resume el resto."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        tmp.close()
+        self.path = tmp.name
+        config.MEMORY_ENABLED = True
+        config.MEMORY_RECALL_SPOKEN = 3
+        memory._INSTANCE = memory.Memory(self.path)
+
+    def tearDown(self) -> None:
+        memory._INSTANCE = None
+        os.unlink(self.path)
+
+    def test_resume_el_resto(self) -> None:
+        for i in range(10):
+            memory.get().add(f"hecho numero {i}")
+        frase = memory.recall()
+        self.assertIn("7 cosas más", frase)  # 10 - 3 leídos
+        self.assertEqual(frase.count(";"), 3)  # 2 separadores + el del resumen
+
+    def test_pocos_no_resume(self) -> None:
+        memory.get().add("solo un hecho")
+        frase = memory.recall()
+        self.assertNotIn("más", frase)
 
 
 class TestMemory(unittest.TestCase):

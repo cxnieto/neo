@@ -77,6 +77,8 @@ MEMORY_ENABLED: bool = os.getenv("MEMORY_ENABLED", "1") == "1"
 MEMORY_DB: str = os.getenv("MEMORY_DB", str(_BASE / "memory.db"))
 # Tope de hechos que se inyectan en el system prompt del cerebro
 MEMORY_MAX_FACTS: int = int(os.getenv("MEMORY_MAX_FACTS", "50"))
+# Cuántos hechos lee NEO en voz alta al preguntarle "¿qué recuerdas?" (el resto los resume)
+MEMORY_RECALL_SPOKEN: int = int(os.getenv("MEMORY_RECALL_SPOKEN", "6"))
 
 # Personalidad en datos: los prompts se arman desde personality.json (ver persona.py).
 SYSTEM_PROMPT: str = persona.system_prompt()

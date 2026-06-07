@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import queue
 import sys
 import threading
@@ -15,10 +16,13 @@ from PIL import Image, ImageDraw
 import agent
 import config
 import intents
+import logsetup
 from brain import Brain
 from listener import Listener
 from stt import Transcriber
 from tts import Speaker
+
+log = logging.getLogger("neo")
 
 BG = "#0a0e14"
 PANEL = "#10161f"
@@ -174,17 +178,20 @@ class NeoApp:
             brain = Brain()
             speaker = Speaker()
         except Exception as exc:  # noqa: BLE001
+            log.exception("Fallo de arranque de NEO")
             self.events.put(("fatal", str(exc)))
             return
         self.transcriber, self.brain, self.speaker = transcriber, brain, speaker
         self.listener.start()
         self.events.put(("ready", transcriber.device))
+        log.info("NEO listo · STT en %s · %s", transcriber.device, brain.describe())
 
         while True:
             audio = self.utterances.get()
             try:
                 self._handle_utterance(audio)
             except Exception as exc:  # noqa: BLE001
+                log.exception("Error procesando un turno de voz")
                 self.events.put(("error", str(exc)))
 
     def _handle_utterance(self, audio: np.ndarray) -> None:
@@ -336,6 +343,7 @@ class NeoApp:
 
 
 def main() -> None:
+    logsetup.configure()
     start_hidden = "--hidden" in sys.argv
     root = tk.Tk()
     NeoApp(root, start_hidden)

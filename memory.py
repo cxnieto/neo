@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import sqlite3
 import unicodedata
 from contextlib import closing
@@ -7,6 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import config
+
+log = logging.getLogger("neo.memory")
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS facts (
@@ -120,8 +123,8 @@ def get() -> Memory | None:
     if _INSTANCE is None:
         try:
             _INSTANCE = Memory()
-        except Exception as exc:  # noqa: BLE001
-            print(f"[Memory] No pude abrir la memoria: {exc}")
+        except Exception:  # noqa: BLE001
+            log.exception("No pude abrir la memoria")
             return None
     return _INSTANCE
 
@@ -133,8 +136,8 @@ def remember(text: str) -> str:
     try:
         mem.add(text)
         return "Lo recordaré, Mr. C."
-    except Exception as exc:  # noqa: BLE001
-        print(f"[Memory] Error guardando: {exc}")
+    except Exception:  # noqa: BLE001
+        log.exception("Error guardando un hecho")
         return "No pude guardarlo, Mr. C."
 
 
@@ -144,8 +147,8 @@ def forget(query: str) -> str:
         return "Mi memoria está desconectada ahora mismo, Mr. C."
     try:
         removed = mem.forget(query)
-    except Exception as exc:  # noqa: BLE001
-        print(f"[Memory] Error olvidando: {exc}")
+    except Exception:  # noqa: BLE001
+        log.exception("Error olvidando")
         return "No pude hacerlo, Mr. C."
     if not removed:
         return f"No tengo nada guardado sobre {query}, Mr. C."
@@ -160,12 +163,18 @@ def recall() -> str:
         return "Mi memoria está desconectada ahora mismo, Mr. C."
     try:
         facts = mem.all(limit=config.MEMORY_MAX_FACTS)
-    except Exception as exc:  # noqa: BLE001
-        print(f"[Memory] Error consultando: {exc}")
+    except Exception:  # noqa: BLE001
+        log.exception("Error consultando la memoria")
         return "No pude consultar mi memoria, Mr. C."
     if not facts:
         return "Aún no tengo nada guardado sobre ti, Mr. C."
-    return "Esto es lo que recuerdo de ti: " + "; ".join(f.content for f in facts) + "."
+    # Se lee en voz alta: no recites 50 hechos. Lee unos pocos y resume el resto.
+    shown = facts[: config.MEMORY_RECALL_SPOKEN]
+    frase = "Esto es lo que recuerdo de ti: " + "; ".join(f.content for f in shown)
+    extra = len(facts) - len(shown)
+    if extra > 0:
+        frase += f"; y {extra} cosa{'s' if extra != 1 else ''} más"
+    return frase + "."
 
 
 def prompt_block() -> str:
@@ -175,6 +184,6 @@ def prompt_block() -> str:
         return ""
     try:
         return mem.as_prompt_block()
-    except Exception as exc:  # noqa: BLE001
-        print(f"[Memory] Error armando el bloque de memoria: {exc}")
+    except Exception:  # noqa: BLE001
+        log.exception("Error armando el bloque de memoria")
         return ""

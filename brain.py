@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any, Callable
 
 import config
 import memory
 import tools
+
+log = logging.getLogger("neo.brain")
 
 MAX_TOOL_ROUNDS = 5
 
@@ -70,7 +73,7 @@ class Brain:
             except Exception as exc:  # noqa: BLE001
                 last = exc
                 time.sleep(1.5)
-        print(f"[Brain] Ollama no disponible tras varios intentos: {last}")
+        log.warning("Ollama no disponible tras varios intentos: %s", last)
         return None
 
     def _spawn_ollama(self) -> None:
@@ -80,7 +83,7 @@ class Brain:
 
         exe = config.OLLAMA_EXE or shutil.which("ollama") or ""
         if not exe or not os.path.exists(exe):
-            print("[Brain] No encontré ollama.exe para autoarrancar el cerebro local.")
+            log.warning("No encontré ollama.exe para autoarrancar el cerebro local.")
             return
         try:
             flags = 0x08000000 if os.name == "nt" else 0  # CREATE_NO_WINDOW
@@ -90,17 +93,17 @@ class Brain:
                 stderr=subprocess.DEVNULL,
                 creationflags=flags,
             )
-            print("[Brain] Ollama lanzado por NEO (modo offline).")
-        except Exception as exc:  # noqa: BLE001
-            print(f"[Brain] No pude lanzar Ollama: {exc}")
+            log.info("Ollama lanzado por NEO (modo offline).")
+        except Exception:  # noqa: BLE001
+            log.exception("No pude lanzar Ollama")
 
     def _init_groq(self):
         try:
             from groq import Groq
 
             return Groq(api_key=config.GROQ_API_KEY)
-        except Exception as exc:  # noqa: BLE001
-            print(f"[Brain] Groq no disponible: {exc}")
+        except Exception:  # noqa: BLE001
+            log.exception("Groq no disponible")
             return None
 
     def describe(self) -> str:
@@ -182,8 +185,8 @@ class Brain:
                 self.backend = "ollama"
                 self.history.append({"role": "assistant", "content": reply})
                 return reply
-            except Exception as exc:  # noqa: BLE001
-                print(f"[Brain] Falló Ollama, intento respaldo: {exc}")
+            except Exception:  # noqa: BLE001
+                log.exception("Falló Ollama; intento el respaldo")
 
         if self._groq is not None:
             reply = self._ask_groq()

@@ -15,7 +15,9 @@ micrófono → VAD (escucha activa) → wake word "Neo" → STT (Whisper) → ce
 - **Escucha / VAD:** `sounddevice` + `webrtcvad` — detecta turnos de voz con preroll y cierre por silencio.
 - **STT:** `faster-whisper` (local, GPU NVIDIA con fallback automático a CPU).
 - **Cerebro:** **Ollama local** (`qwen2.5:7b-instruct`, sin API). En modo híbrido solo conversa; respaldo opcional a Groq.
-- **Órdenes (híbrido):** `intents.py` reconoce comandos de forma determinista (sin LLM) y los ejecuta al instante; lo demás va al cerebro.
+- **Órdenes (híbrido):** `intents.py` reconoce comandos simples de forma determinista (sin LLM) y los ejecuta al instante; lo compuesto o por objetivo lo arma el **agente** (`agent.py`), que propone un plan, lo confirma por voz y lo ejecuta.
+- **Memoria (`memory.py`):** hechos de largo plazo sobre Mr. C en SQLite local; se inyectan en el cerebro. "Neo, recuerda que…", "olvida…", "¿qué recuerdas de mí?".
+- **Personalidad (`persona.py` + `personality.json`):** tono, trato y estilo editables a mano, sin tocar código.
 - **Control de la PC:** abrir/cerrar apps (vía accesos directos del menú Inicio), volumen, multimedia, dictar texto y, con confirmación verbal, bloquear/suspender/reiniciar/apagar.
 - **TTS:** **Piper** — voz neural **100% local y offline** (`es_MX-ald-medium`); respaldo opcional a `edge-tts`.
 - **Interfaz:** HUD en Tkinter + icono de bandeja (`pystray`).
@@ -48,6 +50,9 @@ Variables principales:
 | `WAKE_WORDS` | `neo,neón,leo` | Palabras que activan a NEO |
 | `FOLLOWUP_SECONDS` | `12` | Ventana para seguir hablando sin repetir el wake word |
 | `TTS_VOICE` | `es-MX-JorgeNeural` | Voz de salida (edge-tts) |
+| `AGENT_ENABLED` | `1` | Modo agente (plan confirmado); `0` = clásico (regex + conversación) |
+| `MEMORY_ENABLED` | `1` | Memoria persistente de hechos |
+| `PERSONALITY_FILE` | `personality.json` | Archivo de personalidad (tono, trato, estilo) |
 
 ## Control de la PC
 
@@ -95,4 +100,7 @@ al iniciar sesión.
 - [x] Bandeja + autostart
 - [x] Cerebro **100% local** sin API (Ollama en la propia PC)
 - [x] Control de la PC (apps, volumen, multimedia, dictado, sistema)
-- [ ] Memoria persistente
+- [x] Memoria persistente (hechos de largo plazo sobre Mr. C, SQLite)
+- [x] Modo agente con plan confirmado (órdenes compuestas / por objetivo)
+- [x] Personalidad en datos (`personality.json`)
+- [ ] Planificación multi-paso dependiente · aprendizaje · visión (VLM)

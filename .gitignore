@@ -5,3 +5,4 @@ __pycache__/
 piper/
 voices/
 memory.db
+neo.log*

@@ -36,12 +36,11 @@ TOOLS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "set_volume",
-            "description": "Sube, baja o silencia el volumen del sistema.",
+            "description": "Sube, baja o silencia el volumen del sistema (en pasos fijos). Para un nivel exacto usa set_volume_percent.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "direction": {"type": "string", "enum": ["subir", "bajar", "silenciar"]},
-                    "steps": {"type": "integer", "description": "Cuántos pasos mover (cada paso ~2%). Por defecto 5."},
                 },
                 "required": ["direction"],
             },

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import subprocess
 from pathlib import Path
 
@@ -8,6 +9,8 @@ import numpy as np
 import sounddevice as sd
 
 import config
+
+log = logging.getLogger("neo.tts")
 
 
 class Speaker:
@@ -22,7 +25,7 @@ class Speaker:
             self._piper = Path(config.PIPER_EXE)
             self._voice = Path(config.PIPER_VOICE)
             if not self._piper.exists() or not self._voice.exists():
-                print("[TTS] Piper no encontrado; uso edge-tts como respaldo.")
+                log.warning("Piper no encontrado; uso edge-tts como respaldo.")
                 self.engine = "edge"
             else:
                 self._sample_rate = self._read_sample_rate()
@@ -45,8 +48,8 @@ class Speaker:
             if audio.size:
                 sd.play(audio, rate)
                 sd.wait()
-        except Exception as exc:  # noqa: BLE001
-            print(f"[TTS] error: {exc}")
+        except Exception:  # noqa: BLE001
+            log.exception("Error al sintetizar/reproducir voz")
 
     # ---------- Piper (local) ----------
     def _piper_pcm(self, text: str) -> np.ndarray:

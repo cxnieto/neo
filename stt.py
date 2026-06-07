@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import sys
 from pathlib import Path
@@ -7,6 +8,8 @@ from pathlib import Path
 import numpy as np
 
 import config
+
+log = logging.getLogger("neo.stt")
 
 
 def _register_cuda_dlls() -> None:
@@ -51,11 +54,11 @@ class Transcriber:
                 )
                 self._warmup(model)
                 self.device = device
-                print(f"[STT] Whisper '{config.WHISPER_MODEL}' cargado en {device} ({compute_type}).")
+                log.info("Whisper '%s' cargado en %s (%s).", config.WHISPER_MODEL, device, compute_type)
                 return model
             except Exception as exc:  # noqa: BLE001
                 last_error = exc
-                print(f"[STT] Falló carga en {device}: {exc}")
+                log.warning("Falló carga de Whisper en %s: %s", device, exc)
 
         raise RuntimeError(f"No se pudo cargar Whisper en ningún dispositivo: {last_error}")
 

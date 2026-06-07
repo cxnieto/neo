@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import logging
 import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
 import pc_control as pc
+
+log = logging.getLogger("neo.agent")
 
 
 def _norm(text: str) -> str:
@@ -142,8 +145,8 @@ def propose(brain: Any, text: str) -> AgentResult:
     """Pide al cerebro una ronda en modo agente y arma un plan (sin ejecutar)."""
     try:
         content, calls = brain.propose_raw(text)
-    except Exception as exc:  # noqa: BLE001
-        print(f"[Agent] Error consultando al cerebro: {exc}")
+    except Exception:  # noqa: BLE001
+        log.exception("Error consultando al cerebro en modo agente")
         return AgentResult(speech="No pude procesar eso, Mr. C.")
 
     steps = _to_steps(calls)
