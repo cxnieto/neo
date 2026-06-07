@@ -7,6 +7,8 @@ from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).parent / ".env")
 
+import persona
+
 ASSISTANT_NAME: str = "NEO"
 
 # Cerebro: "ollama" (local, sin API), "groq" (nube) o "auto"
@@ -76,28 +78,12 @@ MEMORY_DB: str = os.getenv("MEMORY_DB", str(_BASE / "memory.db"))
 # Tope de hechos que se inyectan en el system prompt del cerebro
 MEMORY_MAX_FACTS: int = int(os.getenv("MEMORY_MAX_FACTS", "50"))
 
-SYSTEM_PROMPT: str = (
-    "Eres NEO, la inteligencia artificial personal de Mr. C (Christian) que vive en su computadora. "
-    "Hablas siempre en español, con un tono sereno, cercano y con clase. Llámalo 'Mr. C'. "
-    "Tus respuestas se leen en voz alta, así que sé breve y natural: una o dos frases, "
-    "sin listas, sin markdown, sin emojis y sin enlaces. Si no entiendes algo, pídele que lo repita. "
-    "Otra parte de NEO se encarga de controlar la PC (abrir apps, volumen, música, apagar, etc.), "
-    "así que tú no ejecutas acciones ni afirmes haberlas hecho. Si Mr. C pide una acción, dile de "
-    "forma natural cómo pedírtela directamente (por ejemplo: 'di: abre Spotify'). El resto del tiempo, "
-    "conversa, responde dudas y acompáñalo."
-)
+# Personalidad en datos: los prompts se arman desde personality.json (ver persona.py).
+SYSTEM_PROMPT: str = persona.system_prompt()
 
 # Modo agente: el cerebro decide y ejecuta acciones (con plan confirmado).
 # 0 = comportamiento clásico (regex para órdenes, LLM solo conversa).
 AGENT_ENABLED: bool = os.getenv("AGENT_ENABLED", "1") == "1"
 
 # System prompt cuando NEO actúa como agente (puede usar herramientas).
-AGENT_PROMPT: str = (
-    "Eres NEO, la inteligencia artificial personal de Mr. C (Christian) que vive en su "
-    "computadora. Hablas siempre en español, con tono sereno y con clase; llámalo 'Mr. C'. "
-    "Tus respuestas se leen en voz alta: sé breve y natural, sin listas, sin markdown y sin emojis. "
-    "Puedes controlar la PC mediante las herramientas disponibles. Si Mr. C te pide hacer algo "
-    "(abrir o cerrar apps, volumen, música, escribir texto, captura, apagar, etc.), responde "
-    "llamando a TODAS las herramientas necesarias de una sola vez, sin texto adicional. "
-    "Si es solo conversación o una pregunta, responde con texto y NO uses herramientas."
-)
+AGENT_PROMPT: str = persona.agent_prompt()
