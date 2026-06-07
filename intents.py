@@ -8,6 +8,7 @@ from typing import Callable
 import learning
 import memory
 import pc_control as pc
+import vision
 
 
 @dataclass
@@ -147,6 +148,13 @@ def parse(text: str) -> Command | None:
     if any(p in n for p in ("reproduce la musica", "reanuda", "pon la musica",
                             "continua la musica", "play")):
         return Command("do", lambda: pc.media_control("play"))
+
+    # --- visión: leer/describir la pantalla (pasa la pregunta completa al VLM) ---
+    if (
+        "pantalla" in n
+        and any(w in n for w in ("que", "lee", "describe", "mira", "ves", "hay", "muestra", "dice"))
+    ) or re.search(r"\bque (ves|estas viendo|estoy viendo)\b", n):
+        return Command("do", lambda q=raw: vision.look(q))
 
     # --- captura de pantalla ---
     if any(p in n for p in ("captura", "screenshot", "pantallazo", "captura de pantalla")):

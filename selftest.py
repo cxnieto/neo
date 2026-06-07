@@ -114,6 +114,19 @@ try:
 except Exception as exc:  # noqa: BLE001
     print(f"{WARN} No pude probar el cerebro (¿Ollama apagado?): {exc}")
 
+# ---------------------------------------------------------------- visión (VLM)
+section("Visión (moondream — si está descargado)")
+try:
+    import vision
+
+    respuesta = vision.look("describe brevemente la pantalla")
+    if "no tengo visión instalada" in respuesta.lower():
+        print(f"{WARN} VLM no descargado. Para activar visión: ollama pull {config.VISION_MODEL}")
+    else:
+        check(bool(respuesta.strip()), f"el VLM respondió: {respuesta[:70]!r}", "el VLM no respondió", warn=True)
+except Exception as exc:  # noqa: BLE001
+    print(f"{WARN} No pude probar la visión: {exc}")
+
 # ---------------------------------------------------------------- voz (Piper)
 section("Voz (Piper) — solo presencia, sin reproducir audio")
 piper_ok = Path(config.PIPER_EXE).exists() and Path(config.PIPER_VOICE).exists()

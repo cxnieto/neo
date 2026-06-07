@@ -80,6 +80,10 @@ MEMORY_MAX_FACTS: int = int(os.getenv("MEMORY_MAX_FACTS", "50"))
 # Cuántos hechos lee NEO en voz alta al preguntarle "¿qué recuerdas?" (el resto los resume)
 MEMORY_RECALL_SPOKEN: int = int(os.getenv("MEMORY_RECALL_SPOKEN", "6"))
 
+# Visión (que NEO "vea" la pantalla con un VLM local; descárgalo con: ollama pull moondream)
+VISION_ENABLED: bool = os.getenv("VISION_ENABLED", "1") == "1"
+VISION_MODEL: str = os.getenv("VISION_MODEL", "moondream")
+
 # Aprendizaje (experiencias que funcionaron + alias explícitos, SQLite local)
 LEARNING_ENABLED: bool = os.getenv("LEARNING_ENABLED", "1") == "1"
 LEARNING_DB: str = os.getenv("LEARNING_DB", str(_BASE / "learning.db"))
