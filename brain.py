@@ -113,6 +113,59 @@ class Brain:
         block = memory.prompt_block()
         return f"{config.SYSTEM_PROMPT}\n\n{block}" if block else config.SYSTEM_PROMPT
 
+    def _agent_system_content(self) -> str:
+        block = memory.prompt_block()
+        return f"{config.AGENT_PROMPT}\n\n{block}" if block else config.AGENT_PROMPT
+
+    # ---------- modo agente: propone (no ejecuta) ----------
+    def propose_raw(self, text: str) -> tuple[str, list[dict[str, Any]]]:
+        """Una ronda con el LLM en modo agente.
+
+        Devuelve ``(texto, tool_calls)`` SIN ejecutar herramientas ni hacer loop.
+        Cada tool-call se normaliza a ``{"name", "args"}``. Si no hay cerebro local
+        degrada a conversación de respaldo (texto, sin acciones).
+        """
+        self.pending = None
+        if self._ollama is None:
+            return (self.ask(text), [])
+
+        messages: list[Any] = [
+            {"role": "system", "content": self._agent_system_content()}
+        ]
+        messages += [
+            m for m in self.history
+            if m["role"] in ("user", "assistant") and m.get("content")
+        ]
+        messages.append({"role": "user", "content": text})
+
+        resp = self._ollama.chat(
+            model=config.OLLAMA_MODEL,
+            messages=messages,
+            tools=tools.TOOLS,
+            options={"num_predict": config.MAX_TOKENS},
+        )
+        msg = resp["message"]
+        content = (msg.get("content") or "").strip()
+        self.backend = "ollama"
+
+        # Mantén el historial conversacional coherente para la siguiente vuelta.
+        self.history.append({"role": "user", "content": text})
+        self.history.append({"role": "assistant", "content": content or "(acción)"})
+
+        calls: list[dict[str, Any]] = []
+        for call in (msg.get("tool_calls") or []):
+            fn = call.get("function") or {}
+            name = fn.get("name")
+            args = fn.get("arguments") or {}
+            if isinstance(args, str):
+                try:
+                    args = json.loads(args)
+                except json.JSONDecodeError:
+                    args = {}
+            if name:
+                calls.append({"name": name, "args": dict(args)})
+        return (content, calls)
+
     # ---------- API pública ----------
     def ask(self, text: str) -> str:
         self.pending = None

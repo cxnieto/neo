@@ -50,6 +50,20 @@ TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "set_volume_percent",
+            "description": "Fija el volumen del sistema a un porcentaje exacto (0 a 100).",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "percent": {"type": "integer", "description": "Nivel de 0 a 100."}
+                },
+                "required": ["percent"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "media_control",
             "description": "Controla la reproducción multimedia (música/video).",
             "parameters": {
@@ -117,6 +131,7 @@ _HANDLERS: dict[str, Callable[..., str]] = {
     "open_app": pc.open_app,
     "close_app": pc.close_app,
     "set_volume": pc.set_volume,
+    "set_volume_percent": pc.set_volume_percent,
     "media_control": pc.media_control,
     "type_text": pc.type_text,
     "take_screenshot": pc.take_screenshot,

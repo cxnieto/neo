@@ -12,6 +12,7 @@ import numpy as np
 import pystray
 from PIL import Image, ImageDraw
 
+import agent
 import config
 import intents
 from brain import Brain
@@ -60,6 +61,7 @@ class NeoApp:
         self.active_until = 0.0
         self.speaking = False
         self.pending_action = None
+        self.pending_plan: agent.Plan | None = None
         self._wake_set = {_normalize(w) for w in config.WAKE_WORDS}
 
         self._build_ui()
@@ -197,52 +199,88 @@ class NeoApp:
 
         self.events.put(("user", command or text))
 
-        # 1) ¿hay una acción sensible esperando confirmación?
-        if self.pending_action is not None:
+        # 1) ¿hay algo esperando confirmación (acción sensible o plan del agente)?
+        if self.pending_action is not None or self.pending_plan is not None:
             if self._answer_confirmation(command or text):
                 return
-            self.pending_action = None  # no fue sí/no: se trata como petición nueva
+            # No fue sí/no: se trata como petición nueva.
+            self.pending_action = None
+            self.pending_plan = None
 
-        if not command:
-            reply = "¿Dime, Mr. C?"
-        else:
-            cmd = intents.parse(command)
-            if cmd is not None:
-                # 2) orden determinista (fiable, sin LLM)
-                if cmd.mode == "confirm":
-                    self.pending_action = cmd.run
-                    reply = cmd.prompt
-                else:
-                    reply = cmd.run()
-            else:
-                # 3) conversación con el cerebro local
-                reply = self.brain.ask(command)
-                if self.brain.pending is not None:
-                    self.pending_action = self.brain.pending[0]
+        reply = self._run_command(command) if command else "¿Dime, Mr. C?"
 
         self.events.put(("neo", reply))
         self._speak(reply)
-        # Si quedó una acción esperando "sí/no", abre una ventana corta para oírlo
-        # sin repetir "Neo". Si no, exige el wake word (no interrumpe conversaciones).
-        window = CONFIRM_SECONDS if self.pending_action is not None else config.FOLLOWUP_SECONDS
+        # Si quedó algo esperando "sí/no", abre una ventana corta para oírlo sin
+        # repetir "Neo". Si no, exige el wake word (no interrumpe conversaciones).
+        awaiting = self.pending_action is not None or self.pending_plan is not None
+        window = CONFIRM_SECONDS if awaiting else config.FOLLOWUP_SECONDS
         self.active_until = time.monotonic() + window
+
+    def _run_command(self, command: str) -> str:
+        """Resuelve un turno y devuelve la respuesta hablada.
+
+        Deja en ``pending_action``/``pending_plan`` lo que quede esperando un "sí".
+        """
+        if not config.AGENT_ENABLED:
+            return self._classic(command)
+
+        # Órdenes simples → regex (instantáneo). Lo compuesto/objetivo → agente.
+        if not agent.looks_compound(command):
+            cmd = intents.parse(command)
+            if cmd is not None:
+                if cmd.mode == "confirm":
+                    self.pending_action = cmd.run
+                    return cmd.prompt
+                return cmd.run()
+        return self._agent(command)
+
+    def _classic(self, command: str) -> str:
+        assert self.brain
+        cmd = intents.parse(command)
+        if cmd is not None:
+            if cmd.mode == "confirm":
+                self.pending_action = cmd.run
+                return cmd.prompt
+            return cmd.run()
+        reply = self.brain.ask(command)
+        if self.brain.pending is not None:
+            self.pending_action = self.brain.pending[0]
+        return reply
+
+    def _agent(self, command: str) -> str:
+        assert self.brain
+        result = agent.propose(self.brain, command)
+        if result.plan is not None:
+            self.pending_plan = result.plan
+            return result.plan.summary()
+        return result.speech or "¿Me lo repites, Mr. C?"
 
     def _answer_confirmation(self, text: str) -> bool:
         """Resuelve un sí/no pendiente. Devuelve True si ya gestionó el turno."""
         tokens = {_normalize(w).strip(".,!?¿¡") for w in text.split()}
         if tokens & _AFFIRM:
-            action = self.pending_action
-            self.pending_action = None
-            try:
-                result = action()
-            except Exception as exc:  # noqa: BLE001
-                result = f"No pude completar la acción: {exc}"
+            if self.pending_plan is not None:
+                plan = self.pending_plan
+                self.pending_plan = None
+                try:
+                    result = plan.execute()
+                except Exception as exc:  # noqa: BLE001
+                    result = f"No pude completar el plan: {exc}"
+            else:
+                action = self.pending_action
+                self.pending_action = None
+                try:
+                    result = action()
+                except Exception as exc:  # noqa: BLE001
+                    result = f"No pude completar la acción: {exc}"
             self.events.put(("neo", result))
             self._speak(result)
             self.active_until = time.monotonic() + config.FOLLOWUP_SECONDS
             return True
         if tokens & _NEGATE:
             self.pending_action = None
+            self.pending_plan = None
             msg = "Entendido, Mr. C. Lo dejo así."
             self.events.put(("neo", msg))
             self._speak(msg)
