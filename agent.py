@@ -7,6 +7,7 @@ from typing import Any, Callable
 
 import learning
 import pc_control as pc
+import safety
 
 log = logging.getLogger("neo.agent")
 
@@ -103,12 +104,17 @@ class Step:
 class Plan:
     steps: list[Step]
 
+    def tier(self) -> str:
+        return safety.plan_tier([s.name for s in self.steps])
+
     def summary(self) -> str:
         phrases = [
             ACTIONS[s.name]["phrase"](s.args) for s in self.steps if s.name in ACTIONS
         ]
         if not phrases:
             return ""
+        if self.tier() == safety.HIGH:
+            return f"Voy a {_join_es(phrases)}. Di 'confirmo' para hacerlo, Mr. C."
         return f"Voy a {_join_es(phrases)}. ¿Lo hago, Mr. C?"
 
     def execute(self) -> str:
@@ -119,8 +125,10 @@ class Plan:
                 continue
             try:
                 spec["run"](s.args)
+                safety.audit("EXEC", s.name, confirmed=True, outcome="ok", args=s.args)
                 done.append(spec["phrase"](s.args))
             except Exception as exc:  # noqa: BLE001
+                safety.audit("EXEC", s.name, confirmed=True, outcome=f"error: {exc}", args=s.args)
                 done.append(f"no pude {spec['phrase'](s.args)} ({exc})")
         if not done:
             return "No había nada que hacer, Mr. C."

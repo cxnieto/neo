@@ -6,6 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import agent
 import pc_control
+import safety
 
 
 class FakeBrain:
@@ -122,6 +123,30 @@ class TestPropose(unittest.TestCase):
         res = agent.propose(Boom(), "x")
         self.assertIsNone(res.plan)
         self.assertIn("No pude procesar", res.speech)
+
+
+class TestPlanTier(unittest.TestCase):
+    def test_low(self):
+        plan = agent.Plan([agent.Step("open_app", {"name": "x"})])
+        self.assertEqual(plan.tier(), safety.LOW)
+
+    def test_hereda_high(self):
+        plan = agent.Plan([
+            agent.Step("open_app", {"name": "x"}),
+            agent.Step("shutdown_pc", {}),
+        ])
+        self.assertEqual(plan.tier(), safety.HIGH)
+
+    def test_summary_high_pide_confirmo(self):
+        plan = agent.Plan([agent.Step("shutdown_pc", {})])
+        s = plan.summary()
+        self.assertIn("confirmo", s.lower())
+
+    def test_summary_low_normal(self):
+        plan = agent.Plan([agent.Step("open_app", {"name": "Spotify"})])
+        s = plan.summary()
+        self.assertIn("¿Lo hago", s)
+        self.assertNotIn("confirmo", s.lower())
 
 
 if __name__ == "__main__":
