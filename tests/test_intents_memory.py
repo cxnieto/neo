@@ -53,6 +53,18 @@ class TestIntentsMemory(unittest.TestCase):
         cmd = intents.parse("abre Spotify")
         self.assertIsNotNone(cmd)
         self.assertEqual(cmd.mode, "do")
+        self.assertEqual(cmd.action, "open_app")
+        self.assertEqual(cmd.args, {"name": "spotify"})
+
+    def test_apagar_lleva_action(self) -> None:
+        cmd = intents.parse("apaga la computadora")
+        self.assertIsNotNone(cmd)
+        self.assertEqual(cmd.mode, "confirm")
+        self.assertEqual(cmd.action, "shutdown_pc")
+
+    def test_memoria_sin_action(self) -> None:
+        cmd = intents.parse("recuerda que vivo en Burunga")
+        self.assertEqual(cmd.action, "")
 
     def test_pregunta_no_se_confunde_con_guardar(self) -> None:
         # "¿qué recuerdas...?" no debe guardar un hecho

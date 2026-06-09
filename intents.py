@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable
 
 import learning
@@ -17,11 +17,17 @@ class Command:
 
     - mode "do": se ejecuta ``run`` y se dice lo que devuelve.
     - mode "confirm": acción sensible; se dice ``prompt`` y se espera un "sí".
+
+    ``action`` es el nombre canónico (p. ej. "open_app") para que la capa de
+    seguridad clasifique el riesgo y audite; ``args`` son sus argumentos. Las
+    órdenes internas (memoria/aprendizaje/visión) van con ``action=""``.
     """
 
     mode: str
     run: Callable[[], str]
     prompt: str = ""
+    action: str = ""
+    args: dict = field(default_factory=dict)
 
 
 def _norm(text: str) -> str:
@@ -107,47 +113,59 @@ def parse(text: str) -> Command | None:
         m = re.match(rf"\s*{verb}\b[:,]?\s*(.+)", raw, re.IGNORECASE)
         if m:
             payload = m.group(1).strip()
-            return Command("do", lambda p=payload: pc.type_text(p))
+            return Command("do", lambda p=payload: pc.type_text(p),
+                           action="type_text", args={"text": payload})
 
     # --- abrir app ---
     if first in _OPEN_VERBS and len(words) > 1:
         target = _clean_target(words[1:])
         if target:
-            return Command("do", lambda t=target: pc.open_app(t))
+            return Command("do", lambda t=target: pc.open_app(t),
+                           action="open_app", args={"name": target})
 
     # --- cerrar app ---
     if first in _CLOSE_VERBS and len(words) > 1:
         target = _clean_target(words[1:])
         if target:
-            return Command("do", lambda t=target: pc.close_app(t))
+            return Command("do", lambda t=target: pc.close_app(t),
+                           action="close_app", args={"name": target})
 
     # --- volumen ---
     if "volumen" in n or "sonido" in n:
         m = re.search(r"\b(\d{1,3})\b", n)
         if m and any(w in n for w in ("al", " a ", "en", "pon", "ponlo", "ajusta", "deja", "ciento")):
-            return Command("do", lambda p=int(m.group(1)): pc.set_volume_percent(p))
+            return Command("do", lambda p=int(m.group(1)): pc.set_volume_percent(p),
+                           action="set_volume_percent", args={"percent": int(m.group(1))})
         if any(w in n for w in ("silencia", "silencio", "mutea", "mute", "mutealo")):
-            return Command("do", lambda: pc.set_volume("silenciar"))
+            return Command("do", lambda: pc.set_volume("silenciar"),
+                           action="set_volume", args={"direction": "silenciar"})
         if any(w in n for w in ("sube", "subir", "aumenta", "mas", "arriba")):
-            return Command("do", lambda: pc.set_volume("subir"))
+            return Command("do", lambda: pc.set_volume("subir"),
+                           action="set_volume", args={"direction": "subir"})
         if any(w in n for w in ("baja", "bajar", "reduce", "menos", "abajo")):
-            return Command("do", lambda: pc.set_volume("bajar"))
+            return Command("do", lambda: pc.set_volume("bajar"),
+                           action="set_volume", args={"direction": "bajar"})
     if first in ("silencia", "silencio", "mutea", "muteate"):
-        return Command("do", lambda: pc.set_volume("silenciar"))
+        return Command("do", lambda: pc.set_volume("silenciar"),
+                       action="set_volume", args={"direction": "silenciar"})
 
     # --- multimedia ---
     if re.search(r"\b(siguiente|proxima|pasa|cambia)\b.*\b(cancion|tema|musica|pista)\b", n) \
             or "siguiente cancion" in n:
-        return Command("do", lambda: pc.media_control("siguiente"))
+        return Command("do", lambda: pc.media_control("siguiente"),
+                       action="media_control", args={"action": "siguiente"})
     if n in ("anterior", "cancion anterior", "tema anterior") \
             or re.search(r"\b(anterior|previa|regresa)\b.*\b(cancion|tema|musica|pista)\b", n):
-        return Command("do", lambda: pc.media_control("anterior"))
+        return Command("do", lambda: pc.media_control("anterior"),
+                       action="media_control", args={"action": "anterior"})
     if any(p in n for p in ("pausa la musica", "pausa la cancion", "deten la musica",
                             "para la musica", "pausa")):
-        return Command("do", lambda: pc.media_control("pausa"))
+        return Command("do", lambda: pc.media_control("pausa"),
+                       action="media_control", args={"action": "pausa"})
     if any(p in n for p in ("reproduce la musica", "reanuda", "pon la musica",
                             "continua la musica", "play")):
-        return Command("do", lambda: pc.media_control("play"))
+        return Command("do", lambda: pc.media_control("play"),
+                       action="media_control", args={"action": "play"})
 
     # --- visión: leer/describir la pantalla (pasa la pregunta completa al VLM) ---
     if (
@@ -158,16 +176,16 @@ def parse(text: str) -> Command | None:
 
     # --- captura de pantalla ---
     if any(p in n for p in ("captura", "screenshot", "pantallazo", "captura de pantalla")):
-        return Command("do", pc.take_screenshot)
+        return Command("do", pc.take_screenshot, action="take_screenshot")
 
     # --- sistema (sensibles: requieren confirmación) ---
     if re.search(r"\bapag", n) and not re.search(r"\bapag\w* (la )?(luz|pantalla|monitor)", n):
-        return Command("confirm", pc.shutdown_pc, "¿Confirmas que apague la PC, Mr. C?")
+        return Command("confirm", pc.shutdown_pc, action="shutdown_pc")
     if re.search(r"\breinici", n):
-        return Command("confirm", pc.restart_pc, "¿Confirmas que reinicie la PC, Mr. C?")
+        return Command("confirm", pc.restart_pc, action="restart_pc")
     if re.search(r"\b(suspende|suspender|duerme|hiberna)\b", n):
-        return Command("confirm", pc.sleep_pc, "¿Confirmas que suspenda la PC, Mr. C?")
+        return Command("confirm", pc.sleep_pc, action="sleep_pc")
     if re.search(r"\bbloque", n) and any(w in n for w in ("pc", "sesion", "pantalla", "computadora", "equipo")):
-        return Command("confirm", pc.lock_pc, "¿Confirmas que bloquee la sesión, Mr. C?")
+        return Command("confirm", pc.lock_pc, action="lock_pc")
 
     return None
