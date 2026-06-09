@@ -132,6 +132,35 @@ section("Voz (Piper) — solo presencia, sin reproducir audio")
 piper_ok = Path(config.PIPER_EXE).exists() and Path(config.PIPER_VOICE).exists()
 check(piper_ok, "Piper y la voz presentes", "falta piper.exe o la voz (.onnx)", warn=True)
 
+# ---------------------------------------------------------------- seguridad
+section("Seguridad (tiers, pánico, auditoría)")
+import safety
+
+check(safety.tier("shutdown_pc") == safety.HIGH, "apagar es HIGH", "apagar no es HIGH")
+check(safety.tier("loquesea") == safety.CONFIRM,
+      "acción desconocida -> CONFIRM (fail-safe)", "el fail-safe no es CONFIRM")
+check(not safety.affirm_ok("sí", safety.HIGH),
+      "HIGH rechaza un 'sí' casual", "HIGH aceptó un 'sí' casual")
+check(safety.affirm_ok("confirmo", safety.HIGH),
+      "HIGH acepta 'confirmo'", "HIGH no aceptó 'confirmo'")
+check(safety.plan_tier(["open_app", "shutdown_pc"]) == safety.HIGH,
+      "plan con apagar hereda HIGH", "el plan no heredó HIGH")
+check(safety.is_panic("neo detente"), "'neo detente' es pánico", "no reconoció el pánico")
+
+_audit_tmp = tempfile.NamedTemporaryFile(suffix=".log", delete=False)
+_audit_tmp.close()
+config.AUDIT_LOG = _audit_tmp.name
+config.SECURITY_AUDIT = True
+safety.reset_audit_logger()
+safety.audit("EXEC", "type_text", safety.CONFIRM,
+             confirmed=True, outcome="ok", args={"text": "secreto12345"})
+_audit_content = open(_audit_tmp.name, encoding="utf-8").read()
+safety.reset_audit_logger()
+os.unlink(_audit_tmp.name)
+check("type_text" in _audit_content, "auditoría escribe línea", "la auditoría no escribió")
+check("secreto12345" not in _audit_content and "chars>" in _audit_content,
+      "auditoría redacta el texto", "la auditoría NO redactó el texto sensible")
+
 # ---------------------------------------------------------------- resumen
 print("\n" + "=" * 50)
 if _fails == 0:
