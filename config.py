@@ -90,6 +90,11 @@ LEARNING_DB: str = os.getenv("LEARNING_DB", str(_BASE / "learning.db"))
 # Cuántos ejemplos de experiencias pasadas se inyectan al agente como few-shot
 LEARNING_HINTS: int = int(os.getenv("LEARNING_HINTS", "3"))
 
+# Seguridad (Fase 9): auditoría de acciones + freno de pánico por voz
+SECURITY_AUDIT: bool = os.getenv("SECURITY_AUDIT", "1") == "1"
+AUDIT_LOG: str = os.getenv("AUDIT_LOG", str(_BASE / "audit.log"))
+PANIC_ENABLED: bool = os.getenv("PANIC_ENABLED", "1") == "1"
+
 # Personalidad en datos: los prompts se arman desde personality.json (ver persona.py).
 SYSTEM_PROMPT: str = persona.system_prompt()
 
