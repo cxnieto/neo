@@ -62,9 +62,19 @@ NEO ejecuta acciones cuando se lo pides por voz:
 - **Volumen:** "Neo, sube el volumen" · "Neo, silencia"
 - **Multimedia:** "Neo, pausa la música" · "Neo, siguiente canción"
 - **Dictado:** "Neo, escribe: nos vemos mañana"
-- **Sistema (pide confirmación):** "Neo, apaga la PC" → responde, y tú confirmas con "sí" o cancelas con "no".
+- **Sistema (pide confirmación):** "Neo, apaga la PC" → responde, y tú confirmas o cancelas.
 
-Acciones sensibles (bloquear, suspender, reiniciar, apagar) **nunca** se ejecutan sin un "sí" hablado.
+## Seguridad
+
+NEO clasifica cada acción por riesgo (fuente única en `safety.py`) y nunca ejecuta a ciegas:
+
+- **LOW** (volumen, abrir app, multimedia, captura): se ejecuta al instante.
+- **CONFIRM** (cerrar app, dictar texto, bloquear, suspender): pide un "sí".
+- **HIGH** (apagar, reiniciar): exige decir **"confirmo"** — un "sí/ok/dale" casual **no** basta (evita disparos por algo oído de pasada). Un plan del agente que incluya un paso HIGH hereda esa exigencia.
+- **Freno de pánico:** di **"Neo, detente"** (o "para todo", "cancela todo") y NEO aborta lo que esté pendiente y sigue escuchando.
+- **Auditoría:** cada acción ejecutada se registra en `audit.log` (el texto dictado se redacta, nunca se guarda literal).
+
+Flags en `.env`: `SECURITY_AUDIT`, `PANIC_ENABLED`, `AUDIT_LOG`.
 
 ## Ejecutar
 
@@ -105,4 +115,5 @@ al iniciar sesión.
 - [x] Personalidad en datos (`personality.json`)
 - [x] Aprendizaje (experiencias que funcionaron + alias explícitos)
 - [x] Visión: leer/describir la pantalla (`vision.py`, requiere `ollama pull moondream`)
-- [ ] Planificación multi-paso dependiente · skills por módulos · endurecer seguridad
+- [x] Capa de seguridad (tiers de riesgo, confirmación estricta, auditoría, freno de pánico)
+- [ ] Planificación multi-paso dependiente · skills por módulos
