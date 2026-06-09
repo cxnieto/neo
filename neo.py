@@ -18,6 +18,7 @@ import config
 import intents
 import learning
 import logsetup
+import safety
 from brain import Brain
 from listener import Listener
 from stt import Transcriber
@@ -42,12 +43,6 @@ def _normalize(text: str) -> str:
     return text.strip()
 
 
-_AFFIRM = {
-    "si", "claro", "dale", "hazlo", "confirmo", "confirmado", "adelante",
-    "ok", "okay", "correcto", "afirmativo", "procede", "hagalo", "eso",
-}
-_NEGATE = {"no", "cancela", "cancelar", "negativo", "detente", "para", "nada"}
-
 # Segundos que NEO espera un "sí/no" hablado tras pedir confirmación (sin repetir "Neo").
 CONFIRM_SECONDS = 12
 
@@ -67,6 +62,9 @@ class NeoApp:
         self.speaking = False
         self.pending_action = None
         self.pending_plan: agent.Plan | None = None
+        self.pending_tier: str = safety.CONFIRM
+        self._pending_action_name: str = ""
+        self._pending_args: dict = {}
         self._pending_request = ""
         self._wake_set = {_normalize(w) for w in config.WAKE_WORDS}
 
@@ -206,6 +204,18 @@ class NeoApp:
         if not directed:
             return
 
+        # 0) Freno de pánico: cancela lo pendiente y se detiene (sigue escuchando).
+        if config.PANIC_ENABLED and safety.is_panic(command or text):
+            self.events.put(("user", command or text))
+            self.pending_action = None
+            self.pending_plan = None
+            safety.audit("PANIC", "panic", safety.HIGH, outcome="abortado")
+            msg = "Cancelado, Mr. C. Aquí me detengo."
+            self.events.put(("neo", msg))
+            self._speak(msg)
+            self.active_until = time.monotonic() + config.FOLLOWUP_SECONDS
+            return
+
         self.events.put(("user", command or text))
 
         # 1) ¿hay algo esperando confirmación (acción sensible o plan del agente)?
@@ -238,23 +248,34 @@ class NeoApp:
         if not agent.looks_compound(command):
             cmd = intents.parse(command)
             if cmd is not None:
-                if cmd.mode == "confirm":
-                    self.pending_action = cmd.run
-                    return cmd.prompt
-                return cmd.run()
+                return self._dispatch_command(cmd)
         return self._agent(command)
+
+    def _dispatch_command(self, cmd: intents.Command) -> str:
+        """Aplica la política de seguridad a un Command de intents."""
+        t = safety.tier(cmd.action) if cmd.action else safety.LOW
+        if safety.needs_confirm(t):
+            self.pending_action = cmd.run
+            self.pending_tier = t
+            self._pending_action_name = cmd.action
+            self._pending_args = cmd.args
+            desc = agent.ACTIONS[cmd.action]["phrase"](cmd.args) \
+                if cmd.action in agent.ACTIONS else "esa acción"
+            return safety.confirm_prompt(t, desc)
+        result = cmd.run()
+        if cmd.action:
+            safety.audit("EXEC", cmd.action, t, confirmed=False, outcome="ok", args=cmd.args)
+        return result
 
     def _classic(self, command: str) -> str:
         assert self.brain
         cmd = intents.parse(command)
         if cmd is not None:
-            if cmd.mode == "confirm":
-                self.pending_action = cmd.run
-                return cmd.prompt
-            return cmd.run()
+            return self._dispatch_command(cmd)
         reply = self.brain.ask(command)
         if self.brain.pending is not None:
             self.pending_action = self.brain.pending[0]
+            self.pending_tier = safety.CONFIRM
         return reply
 
     def _agent(self, command: str) -> str:
@@ -262,6 +283,7 @@ class NeoApp:
         result = agent.propose(self.brain, command)
         if result.plan is not None:
             self.pending_plan = result.plan
+            self.pending_tier = result.plan.tier()
             self._pending_request = command  # para registrar la experiencia con el sí/no
             return result.plan.summary()
         return result.speech or "¿Me lo repites, Mr. C?"
@@ -272,8 +294,7 @@ class NeoApp:
 
     def _answer_confirmation(self, text: str) -> bool:
         """Resuelve un sí/no pendiente. Devuelve True si ya gestionó el turno."""
-        tokens = {_normalize(w).strip(".,!?¿¡") for w in text.split()}
-        if tokens & _AFFIRM:
+        if safety.affirm_ok(text, self.pending_tier):
             if self.pending_plan is not None:
                 plan = self.pending_plan
                 request = self._pending_request
@@ -287,20 +308,30 @@ class NeoApp:
                 learning.record(request, self._plan_steps(plan), outcome)
             else:
                 action = self.pending_action
+                name = self._pending_action_name
+                args = self._pending_args
                 self.pending_action = None
+                outcome = "ok"
                 try:
                     result = action()
                 except Exception as exc:  # noqa: BLE001
                     result = f"No pude completar la acción: {exc}"
+                    outcome = f"error: {exc}"
+                if name:
+                    safety.audit("EXEC", name, self.pending_tier,
+                                 confirmed=True, outcome=outcome, args=args)
             self.events.put(("neo", result))
             self._speak(result)
             self.active_until = time.monotonic() + config.FOLLOWUP_SECONDS
             return True
-        if tokens & _NEGATE:
+        if safety.is_negate(text):
             if self.pending_plan is not None:
                 learning.record(
                     self._pending_request, self._plan_steps(self.pending_plan), "rejected"
                 )
+            else:
+                safety.audit("REJECT", self._pending_action_name or "accion",
+                             self.pending_tier, confirmed=False, outcome="rechazado")
             self.pending_action = None
             self.pending_plan = None
             msg = "Entendido, Mr. C. Lo dejo así."
