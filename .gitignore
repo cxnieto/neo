@@ -1,7 +1,9 @@
+venv/
 .venv/
 __pycache__/
 *.pyc
 .env
+*.log
 piper/
 voices/
 memory.db
