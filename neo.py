@@ -5,10 +5,9 @@ import queue
 import sys
 import threading
 import time
-import tkinter as tk
 import unicodedata
-from tkinter import scrolledtext
 
+import customtkinter as ctk
 import numpy as np
 import pystray
 from PIL import Image, ImageDraw
@@ -19,22 +18,16 @@ import intents
 import learning
 import logsetup
 import safety
+import theme
 from brain import Brain
 from listener import Listener
+from orb import Orb
 from stt import Transcriber
 from tts import Speaker
 
 log = logging.getLogger("neo")
 
-BG = "#0a0e14"
-PANEL = "#10161f"
-ACCENT = "#33c4ff"
-USER_FG = "#8be9fd"
-NEO_FG = "#adf0c0"
-DIM = "#5a6b7a"
-WARN = "#ffb86c"
-ERR = "#ff5f56"
-FONT = ("Consolas", 12)
+FONT = ("Segoe UI", 13)
 
 
 def _normalize(text: str) -> str:
@@ -48,7 +41,7 @@ CONFIRM_SECONDS = 12
 
 
 class NeoApp:
-    def __init__(self, root: tk.Tk, start_hidden: bool) -> None:
+    def __init__(self, root: ctk.CTk, start_hidden: bool) -> None:
         self.root = root
         self.events: queue.Queue[tuple[str, str]] = queue.Queue()
         self.utterances: queue.Queue[np.ndarray] = queue.Queue()
@@ -80,54 +73,84 @@ class NeoApp:
 
     # ---------- UI ----------
     def _build_ui(self) -> None:
+        ctk.set_appearance_mode("dark")
         self.root.title("NEO")
-        self.root.configure(bg=BG)
-        self.root.geometry("760x520")
-        self.root.minsize(560, 400)
+        self.root.configure(fg_color=theme.BG)
+        self.root.geometry("760x560")
+        self.root.minsize(560, 440)
 
-        tk.Label(
-            self.root, text="N E O", font=("Consolas", 22, "bold"), fg=ACCENT, bg=BG
-        ).pack(pady=(16, 4))
+        # Header: orbe + (título + estado).
+        header = ctk.CTkFrame(self.root, fg_color="transparent")
+        header.pack(fill="x", padx=20, pady=(18, 8))
 
-        self.status = tk.Label(
-            self.root, text="Iniciando...", font=("Consolas", 10), fg=DIM, bg=BG
+        self.orb = Orb(header)
+        self.orb.canvas.pack(side="left", padx=(0, 16))
+
+        titles = ctk.CTkFrame(header, fg_color="transparent")
+        titles.pack(side="left", anchor="center")
+        ctk.CTkLabel(
+            titles, text="NEO", font=("Segoe UI Semibold", 30),
+            text_color=theme.PURPLE,
+        ).pack(anchor="w")
+        self.status = ctk.CTkLabel(
+            titles, text="Iniciando...", font=("Segoe UI", 13),
+            text_color=theme.COMMENT,
         )
-        self.status.pack()
+        self.status.pack(anchor="w")
 
-        box = tk.Frame(self.root, bg=ACCENT)
-        box.pack(fill="both", expand=True, padx=16, pady=12)
-        self.transcript = scrolledtext.ScrolledText(
-            box, wrap="word", font=FONT, bg=PANEL, fg="#e6edf3",
-            insertbackground="#e6edf3", relief="flat", padx=14, pady=14,
-            state="disabled", borderwidth=0,
-        )
-        self.transcript.pack(fill="both", expand=True, padx=2, pady=2)
-        self.transcript.tag_config("user", foreground=USER_FG, font=("Consolas", 12, "bold"))
-        self.transcript.tag_config("neo", foreground=NEO_FG)
-        self.transcript.tag_config("sys", foreground=DIM, font=("Consolas", 10, "italic"))
+        # Chat: contenedor desplazable con burbujas redondeadas.
+        self.chat = ctk.CTkScrollableFrame(self.root, fg_color=theme.PANEL, corner_radius=14)
+        self.chat.pack(fill="both", expand=True, padx=20, pady=8)
 
-        tk.Label(
+        ctk.CTkLabel(
             self.root, text='Escucha activa · di  "Neo, ..."  para hablarle',
-            font=("Consolas", 11), fg=DIM, bg=BG,
-        ).pack(pady=(0, 14))
+            font=("Segoe UI", 12), text_color=theme.COMMENT,
+        ).pack(pady=(0, 16))
 
-    def _append(self, who: str, text: str, tag: str) -> None:
-        self.transcript.configure(state="normal")
-        if who:
-            self.transcript.insert("end", f"{who} ", tag)
-        self.transcript.insert("end", f"{text}\n\n", tag)
-        self.transcript.see("end")
-        self.transcript.configure(state="disabled")
+    def _append(self, who: str, text: str, role: str) -> None:
+        style = theme.bubble_style(role)
+        row = ctk.CTkFrame(self.chat, fg_color="transparent")
+        row.pack(fill="x", padx=6, pady=4)
 
-    def _set_status(self, text: str, color: str = DIM) -> None:
-        self.status.configure(text=text, fg=color)
+        label = f"{who} {text}".strip() if who else text
+        if role == "sys":
+            bubble = ctk.CTkLabel(
+                row, text=label, font=("Segoe UI", 11, "italic"),
+                text_color=style["fg"], wraplength=520, justify="center",
+            )
+            bubble.pack(anchor="center")
+            self._scroll_to_end()
+            return
+
+        bubble = ctk.CTkFrame(row, fg_color=style["bg"], corner_radius=14)
+        bubble.pack(side="right" if style["anchor"] == "e" else "left")
+        ctk.CTkLabel(
+            bubble, text=label, font=FONT, text_color=style["fg"],
+            wraplength=440, justify="left",
+        ).pack(padx=14, pady=10)
+        self._scroll_to_end()
+
+    def _scroll_to_end(self) -> None:
+        self.chat.update_idletasks()
+        self.chat._parent_canvas.yview_moveto(1.0)
+
+    def _set_status(self, text: str, color: str = theme.COMMENT) -> None:
+        self.status.configure(text=text, text_color=color)
+
+    def _emit_state(self, name: str) -> None:
+        """Encola una transición de estado del orbe (thread-safe)."""
+        self.events.put(("state", name))
+
+    def _rest_state(self) -> str:
+        """Estado de reposo: 'listening' si hay ventana de follow-up activa, si no 'idle'."""
+        return "listening" if time.monotonic() < self.active_until else "idle"
 
     # ---------- bandeja ----------
     def _build_tray(self) -> pystray.Icon:
-        image = Image.new("RGB", (64, 64), BG)
+        image = Image.new("RGB", (64, 64), theme.BG)
         draw = ImageDraw.Draw(image)
-        draw.ellipse((8, 8, 56, 56), outline=(51, 196, 255), width=4)
-        draw.text((24, 22), "N", fill=(51, 196, 255))
+        draw.ellipse((8, 8, 56, 56), outline=(189, 147, 249), width=4)  # morado Dracula
+        draw.text((24, 22), "N", fill=(189, 147, 249))
         menu = pystray.Menu(
             pystray.MenuItem("Mostrar / Ocultar", self._tray_toggle, default=True),
             pystray.MenuItem("Pausar escucha", self._tray_pause, checked=lambda i: self.listener_paused()),
@@ -144,10 +167,10 @@ class NeoApp:
     def _tray_pause(self, _icon=None, _item=None) -> None:
         if self.listener_paused():
             self.listener.resume()
-            self.root.after(0, lambda: self._set_status("Escuchando...", NEO_FG))
+            self._emit_state("idle")
         else:
             self.listener.pause()
-            self.root.after(0, lambda: self._set_status("Escucha en pausa", WARN))
+            self._emit_state("paused")
 
     def _tray_quit(self, _icon=None, _item=None) -> None:
         self.listener.stop()
@@ -196,12 +219,15 @@ class NeoApp:
 
     def _handle_utterance(self, audio: np.ndarray) -> None:
         assert self.transcriber and self.brain and self.speaker
+        self._emit_state("transcribing")
         text = self.transcriber.transcribe(audio)
         if not text:
+            self._emit_state(self._rest_state())
             return
 
         directed, command = self._resolve(text)
         if not directed:
+            self._emit_state(self._rest_state())
             return
 
         # 0) Freno de pánico: cancela lo pendiente y se detiene (sigue escuchando).
@@ -214,6 +240,7 @@ class NeoApp:
             self.events.put(("neo", msg))
             self._speak(msg)
             self.active_until = time.monotonic() + config.FOLLOWUP_SECONDS
+            self._emit_state(self._rest_state())
             return
 
         self.events.put(("user", command or text))
@@ -226,6 +253,7 @@ class NeoApp:
             self.pending_action = None
             self.pending_plan = None
 
+        self._emit_state("thinking")
         reply = self._run_command(command) if command else "¿Dime, Mr. C?"
 
         self.events.put(("neo", reply))
@@ -235,6 +263,7 @@ class NeoApp:
         awaiting = self.pending_action is not None or self.pending_plan is not None
         window = CONFIRM_SECONDS if awaiting else config.FOLLOWUP_SECONDS
         self.active_until = time.monotonic() + window
+        self._emit_state("awaiting" if awaiting else self._rest_state())
 
     def _run_command(self, command: str) -> str:
         """Resuelve un turno y devuelve la respuesta hablada.
@@ -323,6 +352,7 @@ class NeoApp:
             self.events.put(("neo", result))
             self._speak(result)
             self.active_until = time.monotonic() + config.FOLLOWUP_SECONDS
+            self._emit_state(self._rest_state())
             return True
         if safety.is_negate(text):
             if self.pending_plan is not None:
@@ -338,6 +368,7 @@ class NeoApp:
             self.events.put(("neo", msg))
             self._speak(msg)
             self.active_until = time.monotonic() + config.FOLLOWUP_SECONDS
+            self._emit_state(self._rest_state())
             return True
         return False
 
@@ -354,6 +385,7 @@ class NeoApp:
 
     def _speak(self, text: str) -> None:
         self.speaking = True
+        self._emit_state("speaking")
         self.listener.pause()
         try:
             self.speaker.say(text)
@@ -372,26 +404,34 @@ class NeoApp:
         self.root.after(50, self._drain_events)
 
     def _handle_event(self, kind: str, payload: str) -> None:
-        if kind == "ready":
+        if kind == "state":
+            self.orb.set_state(payload)
+            self._set_status(theme.state_label(payload), theme.state_color(payload))
+        elif kind == "ready":
             brain_desc = self.brain.describe() if self.brain else config.OLLAMA_MODEL
-            self._set_status(f"Escuchando... · STT en {payload} · {brain_desc}", NEO_FG)
+            self.orb.set_state("idle")
+            self._set_status(f"En reposo · STT en {payload} · {brain_desc}", theme.COMMENT)
             self._append("", "NEO en línea. Aquí estoy, Mr. C.", "neo")
             self.tray.notify("NEO está activa y escuchando.", "NEO")
         elif kind == "fatal":
-            self._set_status("Error de arranque", ERR)
+            self.orb.set_state("error")
+            self._set_status("Error de arranque", theme.RED)
             self._append("[Sistema]", payload, "sys")
         elif kind == "user":
             self._append("Mr. C:", payload, "user")
         elif kind == "neo":
             self._append("NEO:", payload, "neo")
         elif kind == "error":
+            self.orb.set_state("error")
             self._append("[Error]", payload, "sys")
+            # Tras el parpadeo de error, vuelve al reposo.
+            self.root.after(900, lambda: self.orb.set_state(self._rest_state()))
 
 
 def main() -> None:
     logsetup.configure()
     start_hidden = "--hidden" in sys.argv
-    root = tk.Tk()
+    root = ctk.CTk()
     NeoApp(root, start_hidden)
     root.mainloop()
 
