@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -8,7 +9,9 @@ from typing import Callable
 import learning
 import memory
 import pc_control as pc
+import reminders
 import vision
+import web
 
 
 @dataclass
@@ -52,6 +55,21 @@ def _clean_target(words: list[str]) -> str:
     return " ".join(w for w in words if w not in _FILLER).strip()
 
 
+_DIAS = ("lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo")
+_MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+          "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+
+
+def _now_time() -> str:
+    now = datetime.datetime.now()
+    return f"Son las {now.hour:02d}:{now.minute:02d}."
+
+
+def _now_date() -> str:
+    now = datetime.datetime.now()
+    return f"Hoy es {_DIAS[now.weekday()]} {now.day} de {_MESES[now.month - 1]} de {now.year}."
+
+
 def parse(text: str) -> Command | None:
     raw = text.strip()
     n = _norm(raw)
@@ -77,6 +95,11 @@ def parse(text: str) -> Command | None:
         phrase = " ".join(raw_words[idx + 1:]).strip()
         if phrase:
             return Command("do", lambda p=phrase: learning.forget_alias(p))
+
+    # --- recordatorio con hora ("recuérdame en 10 minutos X"): antes que memoria ---
+    if first in ("recuerda", "recuerdame", "recordar", "avisame") \
+            and re.search(r"\ben\s+\d+\s+(segundos?|minutos?|horas?)\b", n):
+        return Command("do", lambda r=raw: reminders.schedule_from_voice(r))
 
     # --- memoria: guardar un hecho (preserva tildes/mayúsculas del original) ---
     if first in ("recuerda", "recuerdame", "memoriza", "recordar") and len(words) > 1:
@@ -108,6 +131,12 @@ def parse(text: str) -> Command | None:
     if re.search(r"\bque (recuerdas|sabes)\b", n) or "tienes en memoria" in n:
         return Command("do", memory.recall)
 
+    # --- hora / fecha actuales (determinista, sin LLM) ---
+    if re.search(r"\b(que|cual|dime|dame|sabes)\b.*\bhora\b", n) or n in ("hora", "la hora", "hora actual"):
+        return Command("do", _now_time)
+    if re.search(r"\b(que|cual|dime|dame)\b.*\b(dia|fecha)\b", n) or n in ("fecha", "la fecha", "fecha actual"):
+        return Command("do", _now_date)
+
     # --- dictado (preserva el texto original) ---
     for verb in _DICTATE_VERBS:
         m = re.match(rf"\s*{verb}\b[:,]?\s*(.+)", raw, re.IGNORECASE)
@@ -115,6 +144,51 @@ def parse(text: str) -> Command | None:
             payload = m.group(1).strip()
             return Command("do", lambda p=payload: pc.type_text(p),
                            action="type_text", args={"text": payload})
+
+    # --- abrir página web (antes que abrir app: detecta dominio o "página/sitio") ---
+    if first in _OPEN_VERBS and len(words) > 1:
+        rest_n = " ".join(words[1:])
+        m_dom = re.search(r"\b([\w-]+\.(?:com|net|org|io|dev|es|gov|edu|co|tv|me|app|ai))\b", rest_n)
+        wants_web = any(w in words[1:] for w in ("pagina", "sitio", "web", "url"))
+        if m_dom:
+            url = m_dom.group(1)
+            return Command("do", lambda u=url: pc.open_url(u),
+                           action="open_url", args={"url": url})
+        if wants_web:
+            target = " ".join(w for w in words[1:]
+                              if w not in _FILLER and w not in ("pagina", "sitio", "web", "url")).strip()
+            if target:
+                return Command("do", lambda u=target: pc.open_url(u),
+                               action="open_url", args={"url": target})
+
+    # --- buscar archivos (tiene la palabra "archivo": antes que búsqueda web) ---
+    if "archivo" in words and any(v in words for v in ("busca", "buscame", "encuentra", "encuentrame", "ubica")):
+        rest = [w for w in words if w not in ("busca", "buscame", "encuentra", "encuentrame",
+                                              "ubica", "archivo", "archivos") and w not in _FILLER]
+        query = " ".join(rest).strip()
+        if query:
+            return Command("do", lambda q=query: pc.search_files(q),
+                           action="search_files", args={"query": query})
+
+    # --- clima ---
+    if "clima" in n or "temperatura" in n or re.search(r"\btiempo (hace|va a hacer|esta)\b", n):
+        m = re.search(r"\ben (.+)$", raw, re.IGNORECASE)
+        city = m.group(1).strip(" ?.!¿") if m else ""
+        return Command("do", lambda c=city: web.weather(c),
+                       action="get_weather", args={"city": city})
+
+    # --- búsqueda web ---
+    if any(v in words for v in ("busca", "buscame", "investiga", "googlea")) or "en internet" in n:
+        rest = [w for w in words if w not in ("busca", "buscame", "investiga", "googlea",
+                                              "en", "internet", "google", "web")]
+        query = " ".join(rest).strip()
+        if query:
+            return Command("do", lambda q=query: web.web_search(q),
+                           action="web_search", args={"query": query})
+
+    # --- mostrar escritorio ---
+    if "escritorio" in words and any(w in words for w in ("muestra", "muestrame", "ve", "ir", "ensena")):
+        return Command("do", pc.show_desktop, action="show_desktop")
 
     # --- abrir app ---
     if first in _OPEN_VERBS and len(words) > 1:

@@ -8,5 +8,8 @@ piper/
 voices/
 memory.db
 learning.db
+conversation.db
+reminders.db
+voiceprint.npy
 neo.log*
 audit.log

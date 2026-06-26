@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import subprocess
+import time
 from pathlib import Path
 
 import numpy as np
@@ -21,6 +22,8 @@ class Speaker:
         self.engine = config.TTS_ENGINE
         self._sample_rate = 22050
 
+        self._end = 0.0  # instante (monotonic) en que termina la reproducción async
+
         if self.engine == "piper":
             self._piper = Path(config.PIPER_EXE)
             self._voice = Path(config.PIPER_VOICE)
@@ -37,19 +40,46 @@ class Speaker:
         except Exception:  # noqa: BLE001
             return 22050
 
+    def _render(self, text: str) -> tuple[np.ndarray, int]:
+        """Sintetiza el texto a PCM (sin reproducir)."""
+        if self.engine == "piper":
+            return self._piper_pcm(text), self._sample_rate
+        return self._edge_pcm(text)
+
     def say(self, text: str) -> None:
+        """Reproduce y espera a terminar (bloqueante)."""
         if not self.enabled or not text.strip():
             return
         try:
-            if self.engine == "piper":
-                audio, rate = self._piper_pcm(text), self._sample_rate
-            else:
-                audio, rate = self._edge_pcm(text)
+            audio, rate = self._render(text)
             if audio.size:
                 sd.play(audio, rate)
                 sd.wait()
         except Exception:  # noqa: BLE001
             log.exception("Error al sintetizar/reproducir voz")
+
+    def play_async(self, text: str) -> None:
+        """Reproduce sin bloquear (para permitir barge-in). Usa is_playing/stop."""
+        self._end = 0.0
+        if not self.enabled or not text.strip():
+            return
+        try:
+            audio, rate = self._render(text)
+            if audio.size:
+                sd.play(audio, rate)
+                self._end = time.monotonic() + len(audio) / float(rate)
+        except Exception:  # noqa: BLE001
+            log.exception("Error al sintetizar/reproducir voz")
+
+    def is_playing(self) -> bool:
+        return time.monotonic() < self._end
+
+    def stop(self) -> None:
+        self._end = 0.0
+        try:
+            sd.stop()
+        except Exception:  # noqa: BLE001
+            pass
 
     # ---------- Piper (local) ----------
     def _piper_pcm(self, text: str) -> np.ndarray:

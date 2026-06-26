@@ -134,6 +134,56 @@ def type_text(text: str) -> str:
     return "Escrito."
 
 
+def open_url(url: str) -> str:
+    import webbrowser
+
+    url = (url or "").strip()
+    if not url:
+        return "No me diste una dirección, Mr. C."
+    if not url.startswith(("http://", "https://")):
+        url = "https://" + url
+    webbrowser.open(url)
+    return f"Abriendo {url}."
+
+
+def show_desktop() -> str:
+    """Minimiza todo y muestra el escritorio (Win+D)."""
+    VK_LWIN, VK_D = 0x5B, 0x44
+    user32.keybd_event(VK_LWIN, 0, 0, 0)
+    user32.keybd_event(VK_D, 0, 0, 0)
+    user32.keybd_event(VK_D, 0, KEYEVENTF_KEYUP, 0)
+    user32.keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, 0)
+    return "Mostrando el escritorio."
+
+
+def search_files(query: str) -> str:
+    """Busca archivos por nombre en las carpetas del usuario (solo lee)."""
+    query = (query or "").strip()
+    if not query:
+        return "¿Qué archivo busco, Mr. C?"
+    roots = [Path.home() / d for d in ("Desktop", "Documents", "Downloads", "Pictures")]
+    needle = query.lower()
+    found: list[str] = []
+    for root in roots:
+        if not root.exists():
+            continue
+        try:
+            for p in root.rglob("*"):
+                if p.is_file() and needle in p.name.lower():
+                    found.append(p.name)
+                    if len(found) >= 5:
+                        break
+        except Exception:  # noqa: BLE001
+            continue
+        if len(found) >= 5:
+            break
+    if not found:
+        return f"No encontré archivos con '{query}', Mr. C."
+    if len(found) == 1:
+        return f"Encontré {found[0]}, Mr. C."
+    return "Encontré: " + ", ".join(found) + ", Mr. C."
+
+
 def take_screenshot() -> str:
     from PIL import ImageGrab
 

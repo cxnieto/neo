@@ -104,3 +104,48 @@ AGENT_ENABLED: bool = os.getenv("AGENT_ENABLED", "1") == "1"
 
 # System prompt cuando NEO actúa como agente (puede usar herramientas).
 AGENT_PROMPT: str = persona.agent_prompt()
+
+# ----------------------------------------------------------------------
+# Cercanía a JARVIS (features añadidas)
+# ----------------------------------------------------------------------
+
+# Memoria conversacional persistente entre sesiones (SQLite local).
+CONVERSATION_ENABLED: bool = os.getenv("CONVERSATION_ENABLED", "1") == "1"
+CONVERSATION_DB: str = os.getenv("CONVERSATION_DB", str(_BASE / "conversation.db"))
+# Turnos recientes que se recargan al arrancar el cerebro.
+CONVERSATION_TURNS: int = int(os.getenv("CONVERSATION_TURNS", "20"))
+# Margen de retención: se conservan TURNS * KEEP_FACTOR turnos en disco.
+CONVERSATION_KEEP_FACTOR: int = int(os.getenv("CONVERSATION_KEEP_FACTOR", "10"))
+
+# Proactividad: NEO habla por iniciativa propia ante ciertos eventos locales.
+PROACTIVE_ENABLED: bool = os.getenv("PROACTIVE_ENABLED", "1") == "1"
+PROACTIVE_INTERVAL: int = int(os.getenv("PROACTIVE_INTERVAL", "30"))  # s entre chequeos
+BATTERY_WARN_PERCENT: int = int(os.getenv("BATTERY_WARN_PERCENT", "20"))
+BATTERY_COOLDOWN: int = int(os.getenv("BATTERY_COOLDOWN", "600"))  # s entre avisos
+GREETING_ENABLED: bool = os.getenv("GREETING_ENABLED", "0") == "1"
+# Temperatura: psutil no da temps fiables en Windows; default off.
+TEMP_WATCH_ENABLED: bool = os.getenv("TEMP_WATCH_ENABLED", "0") == "1"
+TEMP_WARN_C: int = int(os.getenv("TEMP_WARN_C", "85"))
+REMINDERS_DB: str = os.getenv("REMINDERS_DB", str(_BASE / "reminders.db"))
+
+# Acceso a internet (rompe el offline puro; solo se usa al pedirlo).
+WEB_ENABLED: bool = os.getenv("WEB_ENABLED", "1") == "1"
+WEB_TIMEOUT: int = int(os.getenv("WEB_TIMEOUT", "8"))
+WEATHER_DEFAULT_CITY: str = os.getenv("WEATHER_DEFAULT_CITY", "Panamá")
+
+# Identificación del hablante (voiceprint local con resemblyzer).
+VOICEID_ENABLED: bool = os.getenv("VOICEID_ENABLED", "1") == "1"
+VOICEID_PROFILE: str = os.getenv("VOICEID_PROFILE", str(_BASE / "voiceprint.npy"))
+VOICEID_THRESHOLD: float = float(os.getenv("VOICEID_THRESHOLD", "0.72"))
+VOICEID_ENROLL_SAMPLES: int = int(os.getenv("VOICEID_ENROLL_SAMPLES", "5"))
+# Si no hay perfil enrolado, no bloquear (fail-open). 0 = bloquear acciones HIGH.
+VOICEID_FAIL_OPEN: bool = os.getenv("VOICEID_FAIL_OPEN", "1") == "1"
+
+# Visión continua (vigilar la pantalla). On-demand; default off.
+VISION_WATCH_INTERVAL: int = int(os.getenv("VISION_WATCH_INTERVAL", "60"))  # s
+
+# Barge-in: interrumpir a NEO mientras habla diciendo la wake word.
+BARGEIN_ENABLED: bool = os.getenv("BARGEIN_ENABLED", "1") == "1"
+
+# Overlay HUD: orbe flotante always-on-top.
+OVERLAY_ENABLED: bool = os.getenv("OVERLAY_ENABLED", "0") == "1"

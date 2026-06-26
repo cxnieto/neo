@@ -2,7 +2,7 @@
 
 `appearance(state, t)` es una función **pura** (sin Tk): mapea un estado y un tiempo
 en segundos a los parámetros de dibujo. La clase `Orb` la usa para animar un Canvas a
-~30 fps. Importa tkinter de forma diferida, así `appearance()` se prueba sin pantalla.
+~60 fps. Importa tkinter de forma diferida, así `appearance()` se prueba sin pantalla.
 """
 from __future__ import annotations
 
@@ -15,7 +15,8 @@ import theme
 SIZE = 140
 CENTER = SIZE / 2
 MAX_R = SIZE / 2 - 10  # radio exterior con margen
-FPS_MS = 33            # ~30 fps
+FPS_MS = 16            # ~60 fps (antes 30): movimiento más fluido
+_EASE = 0.25           # suavizado por frame del núcleo: las transiciones de estado no "saltan"
 
 
 @dataclass(frozen=True)
@@ -91,7 +92,14 @@ def _blend(color: str, bg: str, alpha: float) -> str:
 
 
 class Orb:
-    """Posee un Canvas y se anima solo con `after`. Corre 100% en el hilo de Tk."""
+    """Posee un Canvas y se anima solo con `after`. Corre 100% en el hilo de Tk.
+
+    Reutiliza un pool fijo de items del Canvas (3 anillos + 1 arco + 1 núcleo) y solo
+    actualiza sus coords/colores por frame. Evita el ``delete('all')`` + recrear que
+    causaba parpadeo, y aplica easing al núcleo para que los cambios de estado no salten.
+    """
+
+    _N_RINGS = 3
 
     def __init__(self, master) -> None:
         import time
@@ -104,7 +112,18 @@ class Orb:
         )
         self._state = "starting"
         self._t0 = self._time()
-        self._draw()
+        self._core_r = appearance("starting", 0.0).core  # radio suavizado persistente
+
+        # Pool de items reutilizables (ocultos hasta que se usan).
+        self._ring_items = [
+            self.canvas.create_oval(0, 0, 0, 0, outline=theme.BG, width=2, state="hidden")
+            for _ in range(self._N_RINGS)
+        ]
+        self._arc_item = self.canvas.create_arc(
+            0, 0, 0, 0, style="arc", outline=theme.BG, width=4, state="hidden"
+        )
+        self._core_item = self.canvas.create_oval(0, 0, 0, 0, fill=theme.BG, outline="")
+
         self.canvas.after(FPS_MS, self._tick)
 
     def set_state(self, name: str) -> None:
@@ -122,26 +141,32 @@ class Orb:
         t = self._time() - self._t0
         a = appearance(self._state, t)
         c = self.canvas
-        c.delete("all")
 
-        # Anillos (de mayor a menor para que el centro quede encima).
-        for ring in sorted(a.rings, key=lambda r: r.radius, reverse=True):
-            r = ring.radius * MAX_R
-            if r <= 0:
-                continue
-            color = _blend(a.color, theme.BG, ring.alpha)
-            c.create_oval(CENTER - r, CENTER - r, CENTER + r, CENTER + r,
-                          outline=color, width=2)
+        # Anillos: mayores al fondo. Se actualizan in situ; los sobrantes se ocultan.
+        rings = sorted(a.rings, key=lambda r: r.radius, reverse=True)
+        for i, item in enumerate(self._ring_items):
+            if i < len(rings) and rings[i].radius > 0:
+                r = rings[i].radius * MAX_R
+                color = _blend(a.color, theme.BG, rings[i].alpha)
+                c.coords(item, CENTER - r, CENTER - r, CENTER + r, CENTER + r)
+                c.itemconfigure(item, outline=color, state="normal")
+            else:
+                c.itemconfigure(item, state="hidden")
 
         # Arco giratorio (procesando).
         if a.arc is not None:
             ar = MAX_R * 0.82
-            c.create_arc(CENTER - ar, CENTER - ar, CENTER + ar, CENTER + ar,
-                         start=a.arc, extent=a.arc_extent, style="arc",
-                         outline=a.color, width=4)
+            c.coords(self._arc_item, CENTER - ar, CENTER - ar, CENTER + ar, CENTER + ar)
+            c.itemconfigure(self._arc_item, start=a.arc, extent=a.arc_extent,
+                            outline=a.color, state="normal")
+        else:
+            c.itemconfigure(self._arc_item, state="hidden")
 
-        # Núcleo.
-        cr = a.core * MAX_R * 0.6
+        # Núcleo con easing: se acerca al radio objetivo cada frame en vez de saltar.
+        self._core_r += (a.core - self._core_r) * _EASE
+        cr = self._core_r * MAX_R * 0.6
         if cr > 0:
-            c.create_oval(CENTER - cr, CENTER - cr, CENTER + cr, CENTER + cr,
-                          fill=a.color, outline="")
+            c.coords(self._core_item, CENTER - cr, CENTER - cr, CENTER + cr, CENTER + cr)
+            c.itemconfigure(self._core_item, fill=a.color, state="normal")
+        else:
+            c.itemconfigure(self._core_item, state="hidden")

@@ -87,6 +87,14 @@ ACTIONS: dict[str, dict[str, Callable[[dict[str, Any]], str]]] = {
         "run": lambda a: pc.take_screenshot(),
         "phrase": lambda a: "tomar una captura",
     },
+    "open_url": {
+        "run": lambda a: pc.open_url(str(a.get("url", ""))),
+        "phrase": lambda a: f"abrir {a.get('url', 'la página')}",
+    },
+    "show_desktop": {
+        "run": lambda a: pc.show_desktop(),
+        "phrase": lambda a: "mostrar el escritorio",
+    },
     "lock_pc": {"run": lambda a: pc.lock_pc(), "phrase": lambda a: "bloquear la PC"},
     "sleep_pc": {"run": lambda a: pc.sleep_pc(), "phrase": lambda a: "suspender la PC"},
     "shutdown_pc": {"run": lambda a: pc.shutdown_pc(), "phrase": lambda a: "apagar la PC"},

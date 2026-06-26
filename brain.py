@@ -5,6 +5,7 @@ import logging
 from typing import Any, Callable
 
 import config
+import conversation
 import memory
 import tools
 
@@ -26,6 +27,8 @@ class Brain:
         self.history: list[dict[str, Any]] = [
             {"role": "system", "content": config.SYSTEM_PROMPT}
         ]
+        # Continuidad entre sesiones: recupera los últimos turnos persistidos.
+        self.history.extend(conversation.load_recent())
         self.pending: tuple[Callable[[], str], str] | None = None
         self.backend = ""
 
@@ -156,6 +159,8 @@ class Brain:
         # Mantén el historial conversacional coherente para la siguiente vuelta.
         self.history.append({"role": "user", "content": text})
         self.history.append({"role": "assistant", "content": content or "(acción)"})
+        conversation.record("user", text)
+        conversation.record("assistant", content or "(acción)")
 
         calls: list[dict[str, Any]] = []
         for call in (msg.get("tool_calls") or []):
@@ -180,12 +185,14 @@ class Brain:
         else:
             self.history.insert(0, {"role": "system", "content": self._system_content()})
         self.history.append({"role": "user", "content": text})
+        conversation.record("user", text)
 
         if self._ollama is not None:
             try:
                 reply = self._ask_ollama()
                 self.backend = "ollama"
                 self.history.append({"role": "assistant", "content": reply})
+                conversation.record("assistant", reply)
                 return reply
             except Exception:  # noqa: BLE001
                 log.exception("Falló Ollama; intento el respaldo")
@@ -194,6 +201,7 @@ class Brain:
             reply = self._ask_groq()
             self.backend = "groq"
             self.history.append({"role": "assistant", "content": reply})
+            conversation.record("assistant", reply)
             return reply
 
         raise RuntimeError("Ningún backend del cerebro respondió.")

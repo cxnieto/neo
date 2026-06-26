@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import queue
 import sys
 import threading
@@ -19,9 +20,13 @@ import learning
 import logsetup
 import safety
 import theme
+import vision
+import voiceid
 from brain import Brain
 from listener import Listener
 from orb import Orb
+from overlay import Overlay
+from proactive import Monitor, Proactive
 from stt import Transcriber
 from tts import Speaker
 
@@ -38,6 +43,10 @@ def _normalize(text: str) -> str:
 
 # Segundos que NEO espera un "sí/no" hablado tras pedir confirmación (sin repetir "Neo").
 CONFIRM_SECONDS = 12
+
+# Techo de seguridad: si el TTS se cuelga y is_playing() nunca baja, cortamos para
+# que el worker no quede atrapado en el loop de habla y NEO siga escuchando.
+MAX_SPEAK_SECONDS = 90
 
 
 class NeoApp:
@@ -61,8 +70,27 @@ class NeoApp:
         self._pending_request = ""
         self._wake_set = {_normalize(w) for w in config.WAKE_WORDS}
 
+        # Voz serializada: proactividad y barge-in pueden competir por el audio.
+        self._speak_lock = threading.Lock()
+        self.bargein_q: queue.Queue[np.ndarray] = queue.Queue()
+        self._last_audio: np.ndarray | None = None  # último turno (para speaker ID)
+        self._is_owner = True                        # ¿la última voz fue de Mr. C?
+
+        # Enrolamiento de voz en curso (acumula muestras).
+        self._enrolling = False
+        self._enroll_samples: list[np.ndarray] = []
+
+        # Vigilancia de pantalla (visión continua on-demand).
+        self._watching = False
+
+        # Overlay HUD (se crea en el hilo de Tk).
+        self.overlay: Overlay | None = None
+
         self._build_ui()
+        if config.OVERLAY_ENABLED:
+            self.overlay = Overlay(self.root)
         self.tray = self._build_tray()
+        self.proactive = Proactive(self._announce)
         threading.Thread(target=self.tray.run, daemon=True).start()
         threading.Thread(target=self._worker, daemon=True).start()
         self.root.after(50, self._drain_events)
@@ -75,6 +103,12 @@ class NeoApp:
     def _build_ui(self) -> None:
         ctk.set_appearance_mode("dark")
         self.root.title("NEO")
+        try:
+            icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), "neo.ico")
+            if os.path.exists(icon):
+                self.root.iconbitmap(icon)
+        except Exception:  # noqa: BLE001
+            log.debug("No se pudo aplicar el icono de la ventana", exc_info=True)
         self.root.configure(fg_color=theme.BG)
         self.root.geometry("760x560")
         self.root.minsize(560, 440)
@@ -147,13 +181,19 @@ class NeoApp:
 
     # ---------- bandeja ----------
     def _build_tray(self) -> pystray.Icon:
-        image = Image.new("RGB", (64, 64), theme.BG)
-        draw = ImageDraw.Draw(image)
-        draw.ellipse((8, 8, 56, 56), outline=(189, 147, 249), width=4)  # morado Dracula
-        draw.text((24, 22), "N", fill=(189, 147, 249))
+        icon_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "neo.ico")
+        try:
+            image = Image.open(icon_path).convert("RGBA")
+        except Exception:  # noqa: BLE001
+            # Fallback: dibujo simple si falta el .ico.
+            image = Image.new("RGB", (64, 64), theme.BG)
+            draw = ImageDraw.Draw(image)
+            draw.ellipse((8, 8, 56, 56), outline=(189, 147, 249), width=4)  # morado Dracula
+            draw.text((24, 22), "N", fill=(189, 147, 249))
         menu = pystray.Menu(
             pystray.MenuItem("Mostrar / Ocultar", self._tray_toggle, default=True),
             pystray.MenuItem("Pausar escucha", self._tray_pause, checked=lambda i: self.listener_paused()),
+            pystray.MenuItem("Overlay", self._tray_overlay, checked=lambda i: self._overlay_visible()),
             pystray.MenuItem("Salir", self._tray_quit),
         )
         return pystray.Icon("neo", image, "NEO", menu)
@@ -172,9 +212,18 @@ class NeoApp:
             self.listener.pause()
             self._emit_state("paused")
 
+    def _overlay_visible(self) -> bool:
+        return self.overlay is not None and self.overlay._visible
+
+    def _tray_overlay(self, _icon=None, _item=None) -> None:
+        self.root.after(0, lambda: self._set_overlay(not self._overlay_visible()))
+
     def _tray_quit(self, _icon=None, _item=None) -> None:
+        self.proactive.stop()
         self.listener.stop()
         self.tray.stop()
+        if self.overlay is not None:
+            self.root.after(0, self.overlay.destroy)
         self.root.after(0, self.root.destroy)
 
     def _toggle_window(self) -> None:
@@ -192,8 +241,29 @@ class NeoApp:
 
     # ---------- audio ----------
     def _on_utterance(self, audio: np.ndarray) -> None:
-        if not self.speaking:
-            self.utterances.put(audio)
+        if self.speaking:
+            # Mientras NEO habla: solo escuchamos por si lo interrumpen (barge-in).
+            if config.BARGEIN_ENABLED:
+                self.bargein_q.put(audio)
+            return
+        self.utterances.put(audio)
+
+    def _announce(self, message: str) -> None:
+        """Habla por iniciativa propia (proactividad), sin exigir wake word."""
+        if not message:
+            return
+        with self._speak_lock:
+            self.events.put(("neo", message))
+            self.speaking = True
+            self._emit_state("speaking")
+            self.listener.pause()
+            try:
+                if self.speaker is not None:
+                    self.speaker.say(message)
+            finally:
+                self.listener.resume()
+                self.speaking = False
+                self._emit_state(self._rest_state())
 
     def _worker(self) -> None:
         try:
@@ -206,6 +276,7 @@ class NeoApp:
             return
         self.transcriber, self.brain, self.speaker = transcriber, brain, speaker
         self.listener.start()
+        self.proactive.start()
         self.events.put(("ready", transcriber.device))
         log.info("NEO listo · STT en %s · %s", transcriber.device, brain.describe())
 
@@ -225,6 +296,12 @@ class NeoApp:
             self._emit_state(self._rest_state())
             return
 
+        # Enrolamiento de voz: captura muestras crudas (sin exigir wake word).
+        if self._enrolling:
+            self._collect_enroll_sample(audio)
+            return
+
+        self._last_audio = audio  # para identificación del hablante
         directed, command = self._resolve(text)
         if not directed:
             self._emit_state(self._rest_state())
@@ -270,6 +347,10 @@ class NeoApp:
 
         Deja en ``pending_action``/``pending_plan`` lo que quede esperando un "sí".
         """
+        special = self._special_command(command)
+        if special is not None:
+            return special
+
         if not config.AGENT_ENABLED:
             return self._classic(command)
 
@@ -324,6 +405,19 @@ class NeoApp:
     def _answer_confirmation(self, text: str) -> bool:
         """Resuelve un sí/no pendiente. Devuelve True si ya gestionó el turno."""
         if safety.affirm_ok(text, self.pending_tier):
+            # Acciones de alto riesgo: exige que la voz sea la de Mr. C.
+            if self.pending_tier == safety.HIGH and not voiceid.is_owner(self._last_audio):
+                name = self._pending_action_name or "accion"
+                safety.audit("DENY", name, safety.HIGH, confirmed=False,
+                             outcome="voz no reconocida")
+                self.pending_action = None
+                self.pending_plan = None
+                msg = "No reconozco tu voz para algo tan delicado, Mr. C. Lo dejo así."
+                self.events.put(("neo", msg))
+                self._speak(msg)
+                self.active_until = time.monotonic() + config.FOLLOWUP_SECONDS
+                self._emit_state(self._rest_state())
+                return True
             if self.pending_plan is not None:
                 plan = self.pending_plan
                 request = self._pending_request
@@ -372,6 +466,83 @@ class NeoApp:
             return True
         return False
 
+    # ---------- comandos especiales (tocan estado de la app) ----------
+    def _special_command(self, command: str) -> str | None:
+        """Comandos que requieren estado de NeoApp (voz, visión continua, overlay).
+
+        Devuelve el texto a decir, o None si no es un comando especial.
+        """
+        n = _normalize(command)
+        if "voz" in n and any(v in n for v in ("aprende", "registra", "reconoce", "graba")):
+            self._enrolling = True
+            self._enroll_samples = []
+            return (
+                f"Voy a aprender tu voz, Mr. C. Háblame con naturalidad; "
+                f"necesito {config.VOICEID_ENROLL_SAMPLES} frases. Empieza cuando quieras."
+            )
+        if "vigila" in n and "pantalla" in n:
+            return self._start_watch()
+        if ("pantalla" in n or "vigilar" in n) and any(
+            p in n for p in ("deja de vigilar", "para de vigilar", "no vigiles", "deja de mirar")
+        ):
+            return self._stop_watch()
+        if "overlay" in n or ("orbe" in n and any(
+            w in n for w in ("muestra", "activa", "oculta", "quita", "cierra")
+        )):
+            hide = any(w in n for w in ("oculta", "quita", "cierra", "apaga", "esconde"))
+            self.root.after(0, lambda: self._set_overlay(not hide))
+            return "Oculto el overlay, Mr. C." if hide else "Aquí tienes el overlay, Mr. C."
+        return None
+
+    def _collect_enroll_sample(self, audio: np.ndarray) -> None:
+        self._enroll_samples.append(audio)
+        got, need = len(self._enroll_samples), config.VOICEID_ENROLL_SAMPLES
+        if got < need:
+            msg = f"Llevo {got} de {need}. Sigue hablándome, Mr. C."
+            self.events.put(("neo", msg))
+            self._speak(msg)
+            return
+        self._enrolling = False
+        samples, self._enroll_samples = self._enroll_samples, []
+        ok = voiceid.enroll(samples)
+        msg = ("Listo, ya reconozco tu voz, Mr. C."
+               if ok else "No pude aprender tu voz esta vez, Mr. C.")
+        self.events.put(("neo", msg))
+        self._speak(msg)
+        self._emit_state(self._rest_state())
+
+    def _start_watch(self) -> str:
+        if not config.VISION_ENABLED:
+            return "Mi visión está desactivada, Mr. C."
+        if self._watching:
+            return "Ya estoy vigilando la pantalla, Mr. C."
+        vision.watch_reset()
+        self._watching = True
+        self._watch_monitor = Monitor("screen", self._watch_check, config.VISION_WATCH_INTERVAL)
+        self.proactive.monitors.append(self._watch_monitor)
+        return "De acuerdo, vigilaré la pantalla y te aviso si cambia algo, Mr. C."
+
+    def _watch_check(self) -> list[str]:
+        if not self._watching:
+            return []
+        msg = vision.watch_tick()
+        return [msg] if msg else []
+
+    def _stop_watch(self) -> str:
+        if not self._watching:
+            return "No estaba vigilando la pantalla, Mr. C."
+        self._watching = False
+        try:
+            self.proactive.monitors.remove(self._watch_monitor)
+        except (ValueError, AttributeError):
+            pass
+        return "Dejo de vigilar la pantalla, Mr. C."
+
+    def _set_overlay(self, show: bool) -> None:
+        if self.overlay is None:
+            self.overlay = Overlay(self.root)
+        self.overlay.show() if show else self.overlay.hide()
+
     def _resolve(self, text: str) -> tuple[bool, str]:
         if time.monotonic() < self.active_until:
             return True, text.strip()
@@ -383,15 +554,58 @@ class NeoApp:
             return True, " ".join(words[1:]).strip()
         return False, ""
 
+    def _has_wake(self, text: str) -> bool:
+        words = _normalize(text).split()
+        return bool(words) and words[0].strip(".,!?¿¡-") in self._wake_set
+
     def _speak(self, text: str) -> None:
-        self.speaking = True
-        self._emit_state("speaking")
-        self.listener.pause()
-        try:
-            self.speaker.say(text)
-        finally:
-            self.listener.resume()
-            self.speaking = False
+        with self._speak_lock:
+            self.speaking = True
+            self._emit_state("speaking")
+            try:
+                if config.BARGEIN_ENABLED:
+                    self._speak_interruptible(text)
+                else:
+                    self.listener.pause()
+                    try:
+                        self.speaker.say(text)
+                    finally:
+                        self.listener.resume()
+            finally:
+                # Pase lo que pase (error de TTS o de transcripción en barge-in),
+                # NEO debe volver a escuchar: si 'speaking' quedara en True, todo
+                # el audio se desviaría a bargein_q y el worker se colgaría.
+                self.speaking = False
+
+    def _speak_interruptible(self, text: str) -> None:
+        """Habla dejando el oído abierto: si oye la wake word, corta y atiende."""
+        while not self.bargein_q.empty():
+            try:
+                self.bargein_q.get_nowait()
+            except queue.Empty:
+                break
+        self.speaker.play_async(text)
+        deadline = time.monotonic() + MAX_SPEAK_SECONDS
+        while self.speaker.is_playing():
+            if time.monotonic() > deadline:
+                log.warning("TTS excedio %ss; corto para no colgar a NEO", MAX_SPEAK_SECONDS)
+                self.speaker.stop()
+                break
+            try:
+                audio = self.bargein_q.get(timeout=0.1)
+            except queue.Empty:
+                continue
+            try:
+                heard = self.transcriber.transcribe(audio) if self.transcriber else ""
+            except Exception:  # noqa: BLE001
+                # Un fallo transcribiendo un fragmento de barge-in no debe abortar
+                # el habla ni colgar a NEO: se ignora ese fragmento y se sigue.
+                log.exception("Fallo transcribiendo barge-in (ignorado)")
+                continue
+            if heard and self._has_wake(heard):
+                self.speaker.stop()
+                self.utterances.put(audio)  # se atiende como turno nuevo
+                break
 
     # ---------- eventos GUI ----------
     def _drain_events(self) -> None:
@@ -406,6 +620,8 @@ class NeoApp:
     def _handle_event(self, kind: str, payload: str) -> None:
         if kind == "state":
             self.orb.set_state(payload)
+            if self.overlay is not None:
+                self.overlay.set_state(payload)
             self._set_status(theme.state_label(payload), theme.state_color(payload))
         elif kind == "ready":
             brain_desc = self.brain.describe() if self.brain else config.OLLAMA_MODEL

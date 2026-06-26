@@ -12,6 +12,9 @@ pycaw==20251023
 comtypes==1.4.16
 edge-tts==7.2.8
 av==17.0.1          # decodifica el MP3 de edge-tts (respaldo de voz)
+requests==2.34.2    # acceso a internet (clima Open-Meteo, búsqueda DuckDuckGo)
+psutil==7.2.2       # proactividad: estado de batería
+resemblyzer==0.1.4  # identificación del hablante (voiceprint; arrastra torch/librosa)
 
 # Solo para STT en GPU NVIDIA (CUDA 12). Omitir si usas CPU.
 nvidia-cublas-cu12==12.9.2.10

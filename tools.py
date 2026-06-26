@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 import pc_control as pc
+import web
 
 # Esquema de herramientas (formato OpenAI/Ollama) que se ofrece al modelo.
 TOOLS: list[dict[str, Any]] = [
@@ -95,6 +96,61 @@ TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "open_url",
+            "description": "Abre una página web en el navegador.",
+            "parameters": {
+                "type": "object",
+                "properties": {"url": {"type": "string", "description": "Dirección o dominio, p. ej. 'github.com'."}},
+                "required": ["url"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "show_desktop",
+            "description": "Minimiza todas las ventanas y muestra el escritorio.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "search_files",
+            "description": "Busca archivos por nombre en las carpetas del usuario.",
+            "parameters": {
+                "type": "object",
+                "properties": {"query": {"type": "string", "description": "Parte del nombre del archivo."}},
+                "required": ["query"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_weather",
+            "description": "Consulta el clima actual de una ciudad por internet.",
+            "parameters": {
+                "type": "object",
+                "properties": {"city": {"type": "string", "description": "Ciudad. Vacío = ciudad por defecto."}},
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "web_search",
+            "description": "Busca una respuesta rápida en internet.",
+            "parameters": {
+                "type": "object",
+                "properties": {"query": {"type": "string", "description": "Lo que se quiere buscar."}},
+                "required": ["query"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "lock_pc",
             "description": "Bloquea la sesión de Windows. Requiere confirmación del usuario.",
             "parameters": {"type": "object", "properties": {}},
@@ -134,6 +190,11 @@ _HANDLERS: dict[str, Callable[..., str]] = {
     "media_control": pc.media_control,
     "type_text": pc.type_text,
     "take_screenshot": pc.take_screenshot,
+    "open_url": pc.open_url,
+    "show_desktop": pc.show_desktop,
+    "search_files": pc.search_files,
+    "get_weather": web.weather,
+    "web_search": web.web_search,
 }
 
 

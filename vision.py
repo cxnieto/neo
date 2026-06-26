@@ -71,6 +71,51 @@ def _rephrase(question: str, raw: str) -> str:
     return (resp["message"].get("content") or "").strip()
 
 
+# ---------- vigilancia continua de pantalla (on-demand) ----------
+
+_WATCH_REF = None  # miniatura en gris de la última captura (numpy)
+_WATCH_DIFF = 0.06  # fracción media de cambio para considerarlo "notable"
+
+
+def _thumb_gray():
+    """Miniatura 64x64 en gris de la pantalla, como array float (para diff barato)."""
+    import numpy as np
+    from PIL import ImageGrab
+
+    img = ImageGrab.grab(all_screens=True).convert("L").resize((64, 64))
+    return np.asarray(img, dtype=np.float32) / 255.0
+
+
+def watch_reset() -> None:
+    global _WATCH_REF
+    try:
+        _WATCH_REF = _thumb_gray()
+    except Exception:  # noqa: BLE001
+        log.exception("Error iniciando la vigilancia de pantalla")
+        _WATCH_REF = None
+
+
+def watch_tick() -> str:
+    """Compara con la captura previa; si cambió mucho, la describe con el VLM."""
+    global _WATCH_REF
+    import numpy as np
+
+    try:
+        cur = _thumb_gray()
+    except Exception:  # noqa: BLE001
+        return ""
+    if _WATCH_REF is None:
+        _WATCH_REF = cur
+        return ""
+    diff = float(np.mean(np.abs(cur - _WATCH_REF)))
+    _WATCH_REF = cur
+    if diff < _WATCH_DIFF:
+        return ""
+    # Cambio notable: ahora sí, una mirada completa con el VLM.
+    desc = look("¿Qué cambió o apareció en la pantalla?")
+    return desc
+
+
 def look(question: str = "") -> str:
     """Captura la pantalla, la interpreta y responde en español."""
     if not config.VISION_ENABLED:

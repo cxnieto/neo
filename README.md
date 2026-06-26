@@ -18,9 +18,13 @@ micrófono → VAD (escucha activa) → wake word "Neo" → STT (Whisper) → ce
 - **Órdenes (híbrido):** `intents.py` reconoce comandos simples de forma determinista (sin LLM) y los ejecuta al instante; lo compuesto o por objetivo lo arma el **agente** (`agent.py`), que propone un plan, lo confirma por voz y lo ejecuta.
 - **Memoria (`memory.py`):** hechos de largo plazo sobre Mr. C en SQLite local; se inyectan en el cerebro. "Neo, recuerda que…", "olvida…", "¿qué recuerdas de mí?".
 - **Personalidad (`persona.py` + `personality.json`):** tono, trato y estilo editables a mano, sin tocar código.
-- **Control de la PC:** abrir/cerrar apps (vía accesos directos del menú Inicio), volumen, multimedia, dictar texto y, con confirmación verbal, bloquear/suspender/reiniciar/apagar.
-- **TTS:** **Piper** — voz neural **100% local y offline** (`es_MX-ald-medium`); respaldo opcional a `edge-tts`.
-- **Interfaz:** HUD en Tkinter + icono de bandeja (`pystray`).
+- **Control de la PC:** abrir/cerrar apps (vía accesos directos del menú Inicio), volumen, multimedia, dictar texto, abrir páginas web, mostrar el escritorio, buscar archivos y, con confirmación verbal, bloquear/suspender/reiniciar/apagar.
+- **Proactividad (`proactive.py`):** NEO habla por iniciativa propia ante eventos locales (batería baja, recordatorios vencidos) sin esperar el wake word.
+- **Memoria conversacional (`conversation.py`):** recupera el hilo de la última sesión al arrancar; la charla no empieza en blanco cada vez.
+- **Internet (`web.py`):** clima (Open-Meteo) y búsqueda rápida (DuckDuckGo), sin API key. Solo se usa al pedirlo; el resto sigue offline.
+- **Identificación de voz (`voiceid.py`):** voiceprint local (`resemblyzer`); las acciones de alto riesgo exigen que la voz sea la de Mr. C.
+- **TTS:** **Piper** — voz neural **100% local y offline** (`es_MX-ald-medium`); respaldo opcional a `edge-tts`. Interrumpible en caliente (barge-in) diciendo la wake word.
+- **Interfaz:** HUD en Tkinter + icono de bandeja (`pystray`) + **overlay flotante** opcional (orbe always-on-top).
 
 ## Requisitos locales
 
@@ -59,9 +63,14 @@ Variables principales:
 NEO ejecuta acciones cuando se lo pides por voz:
 
 - **Apps:** "Neo, abre Spotify" · "Neo, cierra Chrome"
+- **Web:** "Neo, abre github.com" · "Neo, busca en internet recetas de pan"
+- **Clima:** "Neo, qué clima hace en Panamá"
+- **Archivos / escritorio:** "Neo, busca el archivo informe" · "Neo, muéstrame el escritorio"
 - **Volumen:** "Neo, sube el volumen" · "Neo, silencia"
 - **Multimedia:** "Neo, pausa la música" · "Neo, siguiente canción"
 - **Dictado:** "Neo, escribe: nos vemos mañana"
+- **Recordatorios:** "Neo, recuérdame en 10 minutos sacar la ropa"
+- **Voz / overlay / visión:** "Neo, aprende mi voz" · "Neo, activa el overlay" · "Neo, vigila la pantalla"
 - **Sistema (pide confirmación):** "Neo, apaga la PC" → responde, y tú confirmas o cancelas.
 
 ## Seguridad
@@ -116,4 +125,9 @@ al iniciar sesión.
 - [x] Aprendizaje (experiencias que funcionaron + alias explícitos)
 - [x] Visión: leer/describir la pantalla (`vision.py`, requiere `ollama pull moondream`)
 - [x] Capa de seguridad (tiers de riesgo, confirmación estricta, auditoría, freno de pánico)
+- [x] Proactividad (batería, recordatorios) — NEO habla por iniciativa propia
+- [x] Memoria conversacional persistente entre sesiones
+- [x] Internet bajo demanda (clima, búsqueda) sin API key
+- [x] Identificación de voz para acciones de alto riesgo (`resemblyzer`)
+- [x] Visión continua on-demand · overlay flotante · barge-in
 - [ ] Planificación multi-paso dependiente · skills por módulos
