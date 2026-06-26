@@ -104,7 +104,7 @@ class NeoApp:
         ctk.set_appearance_mode("dark")
         self.root.title("NEO")
         try:
-            icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), "neo.ico")
+            icon = os.path.join(str(config._base_dir()), "neo.ico")
             if os.path.exists(icon):
                 self.root.iconbitmap(icon)
         except Exception:  # noqa: BLE001
@@ -181,7 +181,7 @@ class NeoApp:
 
     # ---------- bandeja ----------
     def _build_tray(self) -> pystray.Icon:
-        icon_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "neo.ico")
+        icon_path = os.path.join(str(config._base_dir()), "neo.ico")
         try:
             image = Image.open(icon_path).convert("RGBA")
         except Exception:  # noqa: BLE001

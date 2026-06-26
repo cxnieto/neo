@@ -13,3 +13,6 @@ reminders.db
 voiceprint.npy
 neo.log*
 audit.log
+dist/
+build/
+*.spec

@@ -1,11 +1,24 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv(Path(__file__).parent / ".env")
+
+def _base_dir() -> Path:
+    """Carpeta base para datos externos (piper, voices, .env, DBs).
+
+    Empaquetado con PyInstaller, ``__file__`` apunta al bundle interno; usamos la
+    carpeta del .exe para que piper/voices/.env vivan junto al ejecutable.
+    """
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).parent
+    return Path(__file__).parent
+
+
+load_dotenv(_base_dir() / ".env")
 
 import persona
 
@@ -64,7 +77,7 @@ TTS_ENABLED: bool = os.getenv("TTS_ENABLED", "1") == "1"
 TTS_ENGINE: str = os.getenv("TTS_ENGINE", "piper")  # "piper" (local) o "edge" (nube)
 
 # Piper (voz neural local)
-_BASE = Path(__file__).parent
+_BASE = _base_dir()
 PIPER_EXE: str = os.getenv("PIPER_EXE", str(_BASE / "piper" / "piper.exe"))
 PIPER_VOICE: str = os.getenv("PIPER_VOICE", str(_BASE / "voices" / "es_MX-ald-medium.onnx"))
 
