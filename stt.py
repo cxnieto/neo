@@ -13,17 +13,22 @@ log = logging.getLogger("neo.stt")
 
 
 def _register_cuda_dlls() -> None:
-    base = Path(sys.prefix) / "Lib" / "site-packages" / "nvidia"
-    if not base.exists():
-        return
-    for bin_dir in base.glob("*/bin"):
+    if getattr(sys, "frozen", False):
+        dirs = [Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))]
+    else:
+        base = Path(sys.prefix) / "Lib" / "site-packages" / "nvidia"
+        dirs = list(base.glob("*/bin")) if base.exists() else []
+    for bin_dir in dirs:
         path = str(bin_dir)
+        if not os.path.isdir(path):
+            continue
         try:
             os.add_dll_directory(path)
         except OSError:
             pass
-        if path not in os.environ["PATH"]:
-            os.environ["PATH"] = path + os.pathsep + os.environ["PATH"]
+        current = os.environ.get("PATH", "")
+        if path not in current:
+            os.environ["PATH"] = path + os.pathsep + current
 
 
 _register_cuda_dlls()
