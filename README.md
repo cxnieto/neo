@@ -1,8 +1,23 @@
-# NEO — Asistente de IA por voz
+# NEO — Asistente de IA por voz, 100% local
 
-NEO vive en la PC de Mr. C. Escucha de forma continua, reconoce cuándo le hablan
-("Neo, ..."), transcribe, piensa y **responde en voz alta**. Corre desde la bandeja
-del sistema con un HUD opcional.
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Cerebro](https://img.shields.io/badge/Cerebro-Ollama%20local-000000)
+![STT](https://img.shields.io/badge/STT-faster--whisper%20(GPU)-76B900?logo=nvidia&logoColor=white)
+![Voz](https://img.shields.io/badge/TTS-Piper%20offline-5E81AC)
+![License](https://img.shields.io/badge/License-MIT-green)
+
+NEO es un asistente de voz que corre **enteramente en tu PC, sin nubes ni APIs**:
+escucha de forma continua, reconoce cuándo le hablan ("Neo, ..."), transcribe,
+piensa con un LLM local y **responde en voz alta**. Controla la PC, recuerda, ve la
+pantalla y vive en la bandeja del sistema con un HUD opcional.
+
+> Proyecto personal de **Christian Xavier Nieto** ([@Christx0521](https://github.com/Christx0521)).
+
+<!-- TODO: reemplazar por una captura/GIF real del orbe y el HUD en acción. -->
+<p align="center">
+  <img src="docs/img/neo-orb.png" alt="NEO — orbe de estados y HUD" width="600">
+  <br><em>(Captura pendiente: orbe de 9 estados + HUD, tema Dracula.)</em>
+</p>
 
 ## Flujo
 
@@ -35,6 +50,20 @@ micrófono → VAD (escucha activa) → wake word "Neo" → STT (Whisper) → ce
 - **Piper** (voz local): binario en `piper\piper.exe` y voz en `voices\es_MX-ald-medium.onnx`
   (+ su `.onnx.json`). Se descargan de las releases de Piper y de `rhasspy/piper-voices` en HuggingFace.
 
+## Instalación
+
+```powershell
+git clone https://github.com/Christx0521/neo.git
+cd neo
+py -3.12 -m venv .venv                 # Python 3.12
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt        # las 2 líneas nvidia-*-cu12 son solo para GPU; omítelas en CPU
+Copy-Item .env.example .env            # ajusta lo que necesites
+```
+
+Coloca el binario de Piper en `piper\piper.exe` y la voz en `voices\` (ver Requisitos),
+y deja Ollama corriendo con el modelo descargado. Luego salta a [Ejecutar](#ejecutar).
+
 ## Configuración
 
 1. Copia `.env.example` a `.env`.
@@ -53,7 +82,9 @@ Variables principales:
 | `WHISPER_DEVICE` | `auto` | `auto`/`cuda`/`cpu` |
 | `WAKE_WORDS` | `neo,neón,leo` | Palabras que activan a NEO |
 | `FOLLOWUP_SECONDS` | `12` | Ventana para seguir hablando sin repetir el wake word |
-| `TTS_VOICE` | `es-MX-JorgeNeural` | Voz de salida (edge-tts) |
+| `TTS_ENGINE` | `piper` | Motor de voz: `piper` (local/offline) o `edge` (nube) |
+| `PIPER_VOICE` | `es_MX-ald-medium` | Voz de Piper (cuando `TTS_ENGINE=piper`) |
+| `TTS_VOICE` | `es-MX-JorgeNeural` | Voz de edge-tts (solo si `TTS_ENGINE=edge`) |
 | `AGENT_ENABLED` | `1` | Modo agente (plan confirmado); `0` = clásico (regex + conversación) |
 | `MEMORY_ENABLED` | `1` | Memoria persistente de hechos |
 | `PERSONALITY_FILE` | `personality.json` | Archivo de personalidad (tono, trato, estilo) |
@@ -109,6 +140,15 @@ al iniciar sesión.
 - Di **"Neo, ..."** seguido de lo que quieras. NEO responde hablando.
 - Durante los siguientes segundos puedes seguir hablándole sin repetir "Neo".
 - Desde la bandeja: mostrar/ocultar el HUD, pausar la escucha o salir.
+
+## Tests
+
+Suite con `unittest` (sin dependencias extra) que cubre intents, memoria, agente,
+conversación, proactividad, recordatorios, identificación de voz, internet y orbe:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
 
 ## Roadmap
 
