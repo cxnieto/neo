@@ -13,10 +13,9 @@ pantalla y vive en la bandeja del sistema con un HUD opcional.
 
 > Proyecto personal de **Christian Xavier Nieto** ([@Christx0521](https://github.com/Christx0521)).
 
-<!-- TODO: reemplazar por una captura/GIF real del orbe y el HUD en acción. -->
 <p align="center">
-  <img src="docs/img/neo-orb.png" alt="NEO — orbe de estados y HUD" width="600">
-  <br><em>(Captura pendiente: orbe de 9 estados + HUD, tema Dracula.)</em>
+  <img src="img/neo-img.jpg" alt="NEO — orbe de estados y HUD (tema Dracula)" width="600">
+  <br><em>HUD de NEO: orbe de estados y consola, tema Dracula.</em>
 </p>
 
 ## Flujo
