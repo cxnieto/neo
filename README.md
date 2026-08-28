@@ -11,7 +11,7 @@ escucha de forma continua, reconoce cuándo le hablan ("Neo, ..."), transcribe,
 piensa con un LLM local y **responde en voz alta**. Controla la PC, recuerda, ve la
 pantalla y vive en la bandeja del sistema con un HUD opcional.
 
-> Proyecto personal de **Christian Xavier Nieto** ([@Christx0521](https://github.com/Christx0521)).
+> Proyecto personal de **Christian Xavier Nieto** ([@cxnieto](https://github.com/cxnieto)).
 
 <p align="center">
   <img src="img/neo-img.jpg" alt="NEO — orbe de estados y HUD (tema Dracula)" width="600">
@@ -52,7 +52,7 @@ micrófono → VAD (escucha activa) → wake word "Neo" → STT (Whisper) → ce
 ## Instalación
 
 ```powershell
-git clone https://github.com/Christx0521/neo.git
+git clone https://github.com/cxnieto/neo.git
 cd neo
 py -3.12 -m venv .venv                 # Python 3.12
 .\.venv\Scripts\Activate.ps1
