@@ -71,7 +71,9 @@ class TestAliases(unittest.TestCase):
 
 class TestIntentsAlias(unittest.TestCase):
     def setUp(self) -> None:
-        from neo.brain import intents  # importa pc_control/learning; aquí ya está todo cableado
+        from neo.brain import (
+            intents,  # importa pc_control/learning; aquí ya está todo cableado
+        )
         self.intents = intents
         tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         tmp.close()

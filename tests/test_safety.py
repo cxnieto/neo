@@ -5,8 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from neo import config
-from neo import safety
+from neo import config, safety
 
 
 class TestTier(unittest.TestCase):

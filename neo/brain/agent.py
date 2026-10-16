@@ -1,21 +1,15 @@
 from __future__ import annotations
 
 import logging
-import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
+from neo import safety
 from neo.memory import learning
 from neo.system import pc_control as pc
-from neo import safety
+from neo.text import join_es, normalize
 
 log = logging.getLogger("neo.agent")
-
-
-def _norm(text: str) -> str:
-    text = unicodedata.normalize("NFKD", text.lower())
-    text = text.encode("ascii", "ignore").decode("ascii")
-    return " ".join(text.split())
 
 
 # Pistas de que una frase encadena varias acciones / es un objetivo, no una orden simple.
@@ -23,21 +17,12 @@ _COMPOUND_HINTS = (" y ", " e ", " luego", " despues", " tambien", " ademas", ",
 
 
 def looks_compound(text: str) -> bool:
-    t = " " + _norm(text) + " "
+    t = " " + normalize(text) + " "
     return any(h in t for h in _COMPOUND_HINTS)
 
 
-def _join_es(items: list[str]) -> str:
-    items = [i for i in items if i]
-    if not items:
-        return ""
-    if len(items) == 1:
-        return items[0]
-    return ", ".join(items[:-1]) + " y " + items[-1]
-
-
 def _vol_phrase(args: dict[str, Any]) -> str:
-    d = _norm(str(args.get("direction", "")))
+    d = normalize(str(args.get("direction", "")))
     if d in ("subir", "up", "mas"):
         return "subir el volumen"
     if d in ("silenciar", "mute", "silencio"):
@@ -46,7 +31,7 @@ def _vol_phrase(args: dict[str, Any]) -> str:
 
 
 def _media_phrase(args: dict[str, Any]) -> str:
-    a = _norm(str(args.get("action", "")))
+    a = normalize(str(args.get("action", "")))
     return {
         "play": "poner música",
         "pausa": "pausar la música",
@@ -122,8 +107,8 @@ class Plan:
         if not phrases:
             return ""
         if self.tier() == safety.HIGH:
-            return f"Voy a {_join_es(phrases)}. Di 'confirmo' para hacerlo, Mr. C."
-        return f"Voy a {_join_es(phrases)}. ¿Lo hago, Mr. C?"
+            return f"Voy a {join_es(phrases)}. Di 'confirmo' para hacerlo, Mr. C."
+        return f"Voy a {join_es(phrases)}. ¿Lo hago, Mr. C?"
 
     def execute(self) -> str:
         done: list[str] = []
@@ -140,7 +125,7 @@ class Plan:
                 done.append(f"no pude {spec['phrase'](s.args)} ({exc})")
         if not done:
             return "No había nada que hacer, Mr. C."
-        return "Listo: " + _join_es(done) + "."
+        return "Listo: " + join_es(done) + "."
 
 
 @dataclass

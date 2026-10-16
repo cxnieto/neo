@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import logging
 import sqlite3
-import unicodedata
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
 from neo import config
+from neo.text import normalize
 
 log = logging.getLogger("neo.memory")
 
@@ -28,12 +28,6 @@ class Fact:
     content: str
     category: str | None
     created_at: str
-
-
-def _norm(text: str) -> str:
-    text = unicodedata.normalize("NFKD", text.lower())
-    text = text.encode("ascii", "ignore").decode("ascii")
-    return " ".join(text.split())
 
 
 class Memory:
@@ -59,10 +53,10 @@ class Memory:
         content = " ".join(text.split()).strip()
         if not content:
             return 0
-        target = _norm(content)
+        target = normalize(content)
         with closing(self._connect()) as conn:
             for row in conn.execute("SELECT id, content FROM facts"):
-                if _norm(row["content"]) == target:
+                if normalize(row["content"]) == target:
                     return int(row["id"])  # ya lo recordaba: no dupliques
             cur = conn.execute(
                 "INSERT INTO facts (content, category) VALUES (?, ?)",
@@ -82,14 +76,14 @@ class Memory:
             ]
 
     def forget(self, query: str) -> list[str]:
-        q = _norm(query)
+        q = normalize(query)
         if not q:
             return []
         removed: list[str] = []
         ids: list[int] = []
         with closing(self._connect()) as conn:
             for row in conn.execute("SELECT id, content FROM facts"):
-                if q in _norm(row["content"]):
+                if q in normalize(row["content"]):
                     removed.append(row["content"])
                     ids.append(int(row["id"]))
             if ids:

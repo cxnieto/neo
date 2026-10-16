@@ -3,12 +3,12 @@ from __future__ import annotations
 import logging
 import re
 import sqlite3
-import unicodedata
 from contextlib import closing
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from neo import config
+from neo.text import normalize
 
 log = logging.getLogger("neo.reminders")
 
@@ -20,12 +20,6 @@ CREATE TABLE IF NOT EXISTS reminders (
     done    INTEGER NOT NULL DEFAULT 0
 );
 """
-
-
-def _norm(text: str) -> str:
-    text = unicodedata.normalize("NFKD", (text or "").lower())
-    text = text.encode("ascii", "ignore").decode("ascii")
-    return " ".join(text.split())
 
 
 class Reminders:
@@ -82,7 +76,7 @@ _UNIT_SECONDS = {
 
 def parse_delay(text: str) -> tuple[float, str] | None:
     """De 'recuérdame en 10 minutos sacar la ropa' -> (600.0, 'sacar la ropa')."""
-    n = _norm(text)
+    n = normalize(text)
     m = re.search(r"\ben\s+(\d+)\s+(segundos?|minutos?|horas?)\b", n)
     if not m:
         return None

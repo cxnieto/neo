@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from neo.paths import BASE_DIR
+from neo.text import join_es
 
 log = logging.getLogger("neo.persona")
 
@@ -27,15 +28,6 @@ DEFAULT: dict[str, Any] = {
 }
 
 
-def _join_es(items: list[str]) -> str:
-    items = [str(i) for i in items if i]
-    if not items:
-        return ""
-    if len(items) == 1:
-        return items[0]
-    return ", ".join(items[:-1]) + " y " + items[-1]
-
-
 def load(path: str | Path | None = None) -> dict[str, Any]:
     """Devuelve la personalidad: defaults + lo que defina el archivo (merge tolerante)."""
     data = dict(DEFAULT)
@@ -54,7 +46,7 @@ def load(path: str | Path | None = None) -> dict[str, Any]:
 
 
 def _preamble(p: dict[str, Any]) -> str:
-    tone = _join_es(list(p.get("tone", [])))
+    tone = join_es(list(p.get("tone", [])))
     style = "; ".join(str(s) for s in p.get("style", []) if s)
     text = (
         f"Eres {p['name']}, la inteligencia artificial personal de "
@@ -65,7 +57,7 @@ def _preamble(p: dict[str, Any]) -> str:
     )
     quirks = [str(q) for q in p.get("quirks", []) if q]
     if quirks:
-        text += f" De vez en cuando usa expresiones como: {_join_es(quirks)}."
+        text += f" De vez en cuando usa expresiones como: {join_es(quirks)}."
     return text
 
 

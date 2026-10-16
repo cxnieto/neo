@@ -2,16 +2,14 @@ from __future__ import annotations
 
 import datetime
 import re
-import unicodedata
 from dataclasses import dataclass, field
 from typing import Callable
 
-from neo.memory import learning
 from neo.memory import facts as memory
+from neo.memory import learning, reminders
 from neo.system import pc_control as pc
-from neo.memory import reminders
-from neo.system import vision
-from neo.system import web
+from neo.system import vision, web
+from neo.text import normalize
 
 
 @dataclass
@@ -31,12 +29,6 @@ class Command:
     prompt: str = ""
     action: str = ""
     args: dict = field(default_factory=dict)
-
-
-def _norm(text: str) -> str:
-    text = unicodedata.normalize("NFKD", text.lower())
-    text = text.encode("ascii", "ignore").decode("ascii")
-    return " ".join(text.split())
 
 
 _FILLER = {
@@ -72,7 +64,7 @@ def _now_date() -> str:
 
 def parse(text: str) -> Command | None:
     raw = text.strip()
-    n = _norm(raw)
+    n = normalize(raw)
     if not n:
         return None
     words = n.split()
@@ -104,7 +96,7 @@ def parse(text: str) -> Command | None:
     # --- memoria: guardar un hecho (preserva tildes/mayúsculas del original) ---
     if first in ("recuerda", "recuerdame", "memoriza", "recordar") and len(words) > 1:
         rest = raw_words[1:]
-        if rest and _norm(rest[0]) == "que":
+        if rest and normalize(rest[0]) == "que":
             rest = rest[1:]
         payload = " ".join(rest).strip()
         if payload:
@@ -112,7 +104,7 @@ def parse(text: str) -> Command | None:
     if first == "ten" and len(words) > 2 and words[1] in ("presente", "en"):
         drop = 3 if words[1] == "en" else 2  # "ten en cuenta" / "ten presente"
         rest = raw_words[drop:]
-        if rest and _norm(rest[0]) == "que":
+        if rest and normalize(rest[0]) == "que":
             rest = rest[1:]
         payload = " ".join(rest).strip()
         if payload:
@@ -121,7 +113,7 @@ def parse(text: str) -> Command | None:
     # --- memoria: olvidar ---
     if first in ("olvida", "olvidate", "olvidame") and len(words) > 1:
         rest = raw_words[1:]
-        while rest and _norm(rest[0]) in ("lo", "de", "que"):
+        while rest and normalize(rest[0]) in ("lo", "de", "que"):
             rest = rest[1:]
         query = " ".join(rest).strip()
         if query:

@@ -6,40 +6,31 @@ import queue
 import sys
 import threading
 import time
-import unicodedata
 
 import customtkinter as ctk
 import numpy as np
 import pystray
 from PIL import Image, ImageDraw
 
-from neo.brain import agent
-from neo import config
-from neo.paths import BASE_DIR
-from neo.brain import intents
-from neo.memory import learning
-from neo import logsetup
-from neo import safety
-from neo.ui import theme
-from neo.system import vision
+from neo import config, logsetup, safety
 from neo.audio import voiceid
-from neo.brain.llm import Brain
 from neo.audio.listener import Listener
-from neo.ui.orb import Orb
-from neo.ui.overlay import Overlay
-from neo.proactive import Monitor, Proactive
 from neo.audio.stt import Transcriber
 from neo.audio.tts import Speaker
+from neo.brain import agent, intents
+from neo.brain.llm import Brain
+from neo.memory import learning
+from neo.paths import BASE_DIR
+from neo.proactive import Monitor, Proactive
+from neo.system import vision
+from neo.text import normalize
+from neo.ui import theme
+from neo.ui.orb import Orb
+from neo.ui.overlay import Overlay
 
 log = logging.getLogger("neo")
 
 FONT = ("Segoe UI", 13)
-
-
-def _normalize(text: str) -> str:
-    text = unicodedata.normalize("NFKD", text.lower())
-    text = text.encode("ascii", "ignore").decode("ascii")
-    return text.strip()
 
 
 # Segundos que NEO espera un "sí/no" hablado tras pedir confirmación (sin repetir "Neo").
@@ -69,7 +60,7 @@ class NeoApp:
         self._pending_action_name: str = ""
         self._pending_args: dict = {}
         self._pending_request = ""
-        self._wake_set = {_normalize(w) for w in config.WAKE_WORDS}
+        self._wake_set = {normalize(w) for w in config.WAKE_WORDS}
 
         # Voz serializada: proactividad y barge-in pueden competir por el audio.
         self._speak_lock = threading.Lock()
@@ -473,7 +464,7 @@ class NeoApp:
 
         Devuelve el texto a decir, o None si no es un comando especial.
         """
-        n = _normalize(command)
+        n = normalize(command)
         if "voz" in n and any(v in n for v in ("aprende", "registra", "reconoce", "graba")):
             self._enrolling = True
             self._enroll_samples = []
@@ -550,13 +541,13 @@ class NeoApp:
         words = text.strip().split()
         if not words:
             return False, ""
-        first = _normalize(words[0]).strip(".,!?¿¡-")
+        first = normalize(words[0]).strip(".,!?¿¡-")
         if first in self._wake_set:
             return True, " ".join(words[1:]).strip()
         return False, ""
 
     def _has_wake(self, text: str) -> bool:
-        words = _normalize(text).split()
+        words = normalize(text).split()
         return bool(words) and words[0].strip(".,!?¿¡-") in self._wake_set
 
     def _speak(self, text: str) -> None:

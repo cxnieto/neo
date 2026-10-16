@@ -26,10 +26,9 @@ from neo import logsetup
 logsetup.configure()
 
 from neo import config
-from neo.brain import intents
-from neo.memory import learning
+from neo.brain import intents, persona
 from neo.memory import facts as memory
-from neo.brain import persona
+from neo.memory import learning
 
 OK, WARN, FAIL = "[OK]  ", "[WARN]", "[FALLO]"
 _fails = 0

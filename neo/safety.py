@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import logging
-import unicodedata
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Iterable
 
 from neo import config
+from neo.text import normalize
 
 log = logging.getLogger("neo.safety")
 
@@ -46,14 +46,8 @@ NEGATE = {"no", "cancela", "cancelar", "negativo", "detente", "para", "nada"}
 PANIC = {"detente", "para todo", "cancela todo", "alto", "silencio total"}
 
 
-def _norm(text: str) -> str:
-    text = unicodedata.normalize("NFKD", (text or "").lower())
-    text = text.encode("ascii", "ignore").decode("ascii")
-    return " ".join(text.split())
-
-
 def _tokens(text: str) -> set[str]:
-    return {w.strip(".,!?¿¡") for w in _norm(text).split()}
+    return {w.strip(".,!?¿¡") for w in normalize(text).split()}
 
 
 def tier(action: str) -> str:
@@ -88,7 +82,7 @@ def is_negate(text: str) -> bool:
 def is_panic(text: str) -> bool:
     if not config.PANIC_ENABLED:
         return False
-    padded = f" {_norm(text)} "
+    padded = f" {normalize(text)} "
     return any(f" {p} " in padded for p in PANIC)
 
 

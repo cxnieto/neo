@@ -3,12 +3,12 @@ from __future__ import annotations
 import json
 import logging
 import sqlite3
-import unicodedata
 from contextlib import closing
 from pathlib import Path
 from typing import Any
 
 from neo import config
+from neo.text import normalize
 
 log = logging.getLogger("neo.learning")
 
@@ -34,21 +34,15 @@ _STOPWORDS = {
 }
 
 
-def _norm(text: str) -> str:
-    text = unicodedata.normalize("NFKD", text.lower())
-    text = text.encode("ascii", "ignore").decode("ascii")
-    return " ".join(text.split())
-
-
 def _alias_key(text: str) -> str:
-    words = _norm(text).split()
+    words = normalize(text).split()
     while words and words[0] in _ARTICLES:
         words = words[1:]
     return " ".join(words)
 
 
 def _tokens(text: str) -> set[str]:
-    return {w for w in _norm(text).split() if len(w) > 2 and w not in _STOPWORDS}
+    return {w for w in normalize(text).split() if len(w) > 2 and w not in _STOPWORDS}
 
 
 def _render_plan(plan_json: str) -> str:
@@ -106,7 +100,7 @@ class Learning:
         seen: set[str] = set()
         for row in rows:
             req = row["request"]
-            key = _norm(req)
+            key = normalize(req)
             if key in seen:
                 continue
             score = len(wanted & _tokens(req))

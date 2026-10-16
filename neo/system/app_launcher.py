@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import os
 import subprocess
-import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
 from neo.memory import learning
+from neo.text import normalize
 
 # Apps de sistema / UWP que no aparecen como .lnk en el menú Inicio.
 BUILTINS: dict[str, str] = {
@@ -40,12 +40,6 @@ _START_MENU_DIRS = [
 ]
 
 
-def _norm(text: str) -> str:
-    text = unicodedata.normalize("NFKD", text.lower())
-    text = text.encode("ascii", "ignore").decode("ascii")
-    return " ".join(text.split())
-
-
 @lru_cache(maxsize=1)
 def _index() -> dict[str, Path]:
     """Mapa { nombre normalizado del acceso directo : ruta .lnk }."""
@@ -54,14 +48,14 @@ def _index() -> dict[str, Path]:
         if not base.exists():
             continue
         for lnk in base.rglob("*.lnk"):
-            name = _norm(lnk.stem)
+            name = normalize(lnk.stem)
             if name and name not in index:
                 index[name] = lnk
     return index
 
 
 def _best_match(query: str) -> Path | None:
-    q = _norm(query)
+    q = normalize(query)
     if not q:
         return None
     index = _index()
@@ -90,7 +84,7 @@ def open_app(name: str) -> str:
     alias = learning.resolve_alias(name)
     if alias:
         name = alias
-    key = _norm(name)
+    key = normalize(name)
 
     if key in BUILTINS:
         os.startfile(BUILTINS[key])  # noqa: S606
@@ -114,7 +108,7 @@ def open_app(name: str) -> str:
 
 
 def close_app(name: str) -> str:
-    key = _norm(name)
+    key = normalize(name)
     proc = key if key.endswith(".exe") else f"{key}.exe"
     result = subprocess.run(
         ["taskkill", "/IM", proc, "/F"], capture_output=True, text=True

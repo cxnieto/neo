@@ -4,12 +4,18 @@ import ctypes
 import subprocess
 from ctypes import wintypes
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import Callable
 
 from neo.system import app_launcher
 
-user32 = ctypes.WinDLL("user32", use_last_error=True)
+
+@lru_cache(maxsize=1)
+def _user32():
+    """user32.dll perezoso: el módulo se importa en cualquier SO (tests/CI)."""
+    return ctypes.WinDLL("user32", use_last_error=True)
+
 
 # --- teclas virtuales de volumen y multimedia ---
 VK_VOLUME_MUTE = 0xAD
@@ -28,8 +34,8 @@ INPUT_KEYBOARD = 1
 # entrada de teclado (ctypes)
 # ----------------------------------------------------------------------
 def _tap(vk: int) -> None:
-    user32.keybd_event(vk, 0, 0, 0)
-    user32.keybd_event(vk, 0, KEYEVENTF_KEYUP, 0)
+    _user32().keybd_event(vk, 0, 0, 0)
+    _user32().keybd_event(vk, 0, KEYEVENTF_KEYUP, 0)
 
 
 class _KEYBDINPUT(ctypes.Structure):
@@ -60,7 +66,7 @@ def _send_unicode(text: str) -> None:
             inputs.append(inp)
     n = len(inputs)
     arr = (_INPUT * n)(*inputs)
-    user32.SendInput(n, arr, ctypes.sizeof(_INPUT))
+    _user32().SendInput(n, arr, ctypes.sizeof(_INPUT))
 
 
 # ----------------------------------------------------------------------
@@ -149,10 +155,10 @@ def open_url(url: str) -> str:
 def show_desktop() -> str:
     """Minimiza todo y muestra el escritorio (Win+D)."""
     VK_LWIN, VK_D = 0x5B, 0x44
-    user32.keybd_event(VK_LWIN, 0, 0, 0)
-    user32.keybd_event(VK_D, 0, 0, 0)
-    user32.keybd_event(VK_D, 0, KEYEVENTF_KEYUP, 0)
-    user32.keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, 0)
+    _user32().keybd_event(VK_LWIN, 0, 0, 0)
+    _user32().keybd_event(VK_D, 0, 0, 0)
+    _user32().keybd_event(VK_D, 0, KEYEVENTF_KEYUP, 0)
+    _user32().keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, 0)
     return "Mostrando el escritorio."
 
 
@@ -195,7 +201,7 @@ def take_screenshot() -> str:
 
 
 def lock_pc() -> str:
-    user32.LockWorkStation()
+    _user32().LockWorkStation()
     return "Bloqueando la PC."
 
 

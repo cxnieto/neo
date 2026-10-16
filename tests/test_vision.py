@@ -54,6 +54,7 @@ class TestVision(unittest.TestCase):
         out = vision.look("¿cuánto es el total?")
         self.assertIn("hoja de cálculo", out)
 
+    @unittest.skipUnless(sys.platform == "win32", "requiere pantalla de Windows")
     def test_captura_real_devuelve_bytes(self) -> None:
         vision.capture = self._orig_capture  # usa la captura real
         data = vision.capture()

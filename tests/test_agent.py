@@ -4,9 +4,10 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from neo import safety
 from neo.brain import agent
 from neo.system import pc_control
-from neo import safety
+from neo.text import join_es
 
 
 class FakeBrain:
@@ -19,13 +20,13 @@ class FakeBrain:
 
 class TestJoinEs(unittest.TestCase):
     def test_uno(self):
-        self.assertEqual(agent._join_es(["abrir Spotify"]), "abrir Spotify")
+        self.assertEqual(join_es(["abrir Spotify"]), "abrir Spotify")
 
     def test_dos(self):
-        self.assertEqual(agent._join_es(["a", "b"]), "a y b")
+        self.assertEqual(join_es(["a", "b"]), "a y b")
 
     def test_tres(self):
-        self.assertEqual(agent._join_es(["a", "b", "c"]), "a, b y c")
+        self.assertEqual(join_es(["a", "b", "c"]), "a, b y c")
 
 
 class TestLooksCompound(unittest.TestCase):

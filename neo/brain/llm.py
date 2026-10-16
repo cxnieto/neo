@@ -5,9 +5,9 @@ import logging
 from typing import Any, Callable
 
 from neo import config
+from neo.brain import tools
 from neo.memory import conversation
 from neo.memory import facts as memory
-from neo.brain import tools
 
 log = logging.getLogger("neo.brain")
 
