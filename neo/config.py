@@ -88,6 +88,15 @@ _BASE = BASE_DIR
 PIPER_EXE: str = os.getenv("PIPER_EXE", str(_BASE / "piper" / "piper.exe"))
 PIPER_VOICE: str = os.getenv("PIPER_VOICE", str(_BASE / "voices" / "es_MX-ald-medium.onnx"))
 
+# Streaming: NEO empieza a hablar con la primera frase mientras el LLM sigue escribiendo.
+STREAM_TTS: bool = os.getenv("STREAM_TTS", "1") == "1"
+# Frases más cortas que esto se juntan con la siguiente (la voz no suena entrecortada).
+STREAM_MIN_CHARS: int = int(os.getenv("STREAM_MIN_CHARS", "20"))
+
+# Métricas de latencia por turno (neo.log + CSV para el README: python -m neo.metrics).
+METRICS_ENABLED: bool = os.getenv("METRICS_ENABLED", "1") == "1"
+METRICS_FILE: str = os.getenv("METRICS_FILE", str(_BASE / "latency.csv"))
+
 # edge-tts (respaldo en la nube)
 TTS_VOICE: str = os.getenv("TTS_VOICE", "es-MX-JorgeNeural")
 TTS_RATE: str = os.getenv("TTS_RATE", "+0%")

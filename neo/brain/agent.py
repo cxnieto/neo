@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any
 
 from neo import safety
 from neo.memory import learning
@@ -132,6 +133,7 @@ class Plan:
 class AgentResult:
     speech: str | None = None
     plan: Plan | None = None
+    stream: Iterator[str] | None = None  # frases en streaming (solo conversación)
 
 
 def _to_steps(calls: list[dict[str, Any]]) -> list[Step]:
@@ -157,3 +159,16 @@ def propose(brain: Any, text: str) -> AgentResult:
         # Sin acciones válidas: es conversación (o el modelo no entendió).
         return AgentResult(speech=(content or "").strip() or "¿Me lo repites, Mr. C?")
     return AgentResult(speech=(content or "").strip() or None, plan=Plan(steps))
+
+
+def propose_stream(brain: Any, text: str) -> AgentResult:
+    """Como :func:`propose`, pero la conversación llega como frases en streaming."""
+    try:
+        sentences, calls = brain.propose_stream(text, learning.hints_for(text))
+    except Exception:  # noqa: BLE001
+        log.exception("Error consultando al cerebro en modo agente")
+        return AgentResult(speech="No pude procesar eso, Mr. C.")
+    steps = _to_steps(calls)
+    if steps:
+        return AgentResult(plan=Plan(steps))
+    return AgentResult(stream=sentences)

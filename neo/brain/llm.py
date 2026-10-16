@@ -7,12 +7,14 @@ import shutil
 import subprocess
 import time
 from collections import deque
-from typing import Any, Callable
+from collections.abc import Callable, Iterator
+from typing import Any
 
 from neo import config
 from neo.brain import tools
 from neo.memory import conversation
 from neo.memory import facts as memory
+from neo.text import SentenceSplitter
 
 log = logging.getLogger("neo.brain")
 
@@ -196,6 +198,90 @@ class Brain:
         self.backend = "ollama"
         self._remember(text, content or "(acción)")
         return (content, _tool_calls(msg))
+
+    def propose_stream(self, text: str, hints: str = "") -> tuple[Iterator[str], list[dict[str, Any]]]:
+        """Como :meth:`propose_raw`, pero si el modelo conversa devuelve sus frases
+        en streaming mientras las genera.
+
+        Lee el stream hasta saber qué es: si aparecen tool-calls lo consume entero y
+        devuelve ``(iter(()), calls)``; si antes llega una frase completa sin
+        tool-calls, devuelve ``(frases, [])`` y el resto se genera al iterar.
+        """
+        self.pending = None
+        if self._ollama is None:
+            return (iter([self.ask(text)]), [])
+
+        system = self._with_memory(config.AGENT_PROMPT)
+        if hints:
+            system = f"{system}\n\n{hints}"
+        try:
+            chunks = iter(self._chat(self._messages(system, text), tools=tools.TOOLS, stream=True))
+            splitter = SentenceSplitter(config.STREAM_MIN_CHARS)
+            parts: list[str] = []
+            calls: list[dict[str, Any]] = []
+            ready: list[str] = []
+            for chunk in chunks:
+                msg = chunk["message"]
+                calls += _tool_calls(msg)
+                delta = msg.get("content") or ""
+                parts.append(delta)
+                if not calls:
+                    ready += splitter.feed(delta)
+                    if ready:
+                        self.backend = "ollama"
+                        return (self._continue(text, chunks, splitter, parts, ready), [])
+        except Exception:  # noqa: BLE001
+            log.exception("Falló Ollama en modo agente; intento el respaldo")
+            return (iter([self._fallback(text)]), [])
+
+        content = "".join(parts).strip()
+        self.backend = "ollama"
+        self._remember(text, content or "(acción)")
+        if calls:
+            return (iter(()), calls)
+        return (iter([content] if content else []), [])
+
+    def ask_stream(self, text: str) -> Iterator[str]:
+        """Conversación en streaming: devuelve frases completas mientras se generan."""
+        self.pending = None
+        if self._ollama is None:
+            return iter([self._fallback(text)])
+        messages = self._messages(self._with_memory(config.SYSTEM_PROMPT), text)
+        try:
+            chunks = iter(self._chat(messages, stream=True))
+            first = next(chunks)
+        except StopIteration:
+            return iter(())
+        except Exception:  # noqa: BLE001
+            log.exception("Falló Ollama en streaming; intento el respaldo")
+            return iter([self._fallback(text)]) if self._groq is not None else iter(())
+        self.backend = "ollama"
+        splitter = SentenceSplitter(config.STREAM_MIN_CHARS)
+        delta = first["message"].get("content") or ""
+        return self._continue(text, chunks, splitter, [delta], splitter.feed(delta))
+
+    def _continue(self, text: str, chunks: Iterator[Any], splitter: SentenceSplitter,
+                  parts: list[str], ready: list[str]) -> Iterator[str]:
+        """Genera el resto de frases y guarda el turno al terminar o al cortarlo."""
+        try:
+            yield from ready
+            for chunk in chunks:
+                msg = chunk["message"]
+                if msg.get("tool_calls"):
+                    log.warning("Tool-calls después de empezar a hablar; se ignoran.")
+                delta = msg.get("content") or ""
+                parts.append(delta)
+                yield from splitter.feed(delta)
+            rest = splitter.flush()
+            if rest:
+                yield rest
+        except Exception:  # noqa: BLE001
+            log.exception("El stream del LLM se cortó")
+        finally:
+            close = getattr(chunks, "close", None)
+            if close is not None:
+                close()  # cierra la conexión HTTP: Ollama deja de generar
+            self._remember(text, "".join(parts).strip() or "(acción)")
 
     # ---------- conversación ----------
     def ask(self, text: str) -> str:

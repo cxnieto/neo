@@ -1,7 +1,7 @@
 """Icono de bandeja de NEO (pystray)."""
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 import pystray
 from PIL import Image, ImageDraw

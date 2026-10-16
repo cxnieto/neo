@@ -1,5 +1,6 @@
 import os
 import sys
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -40,6 +41,9 @@ class FakeSpeaker:
     def is_playing(self):
         return False
 
+    def wait(self, timeout=None):
+        return True
+
     def stop(self):
         pass
 
@@ -65,18 +69,26 @@ class FakeBrain:
     def ask_stream(self, text):
         yield from self._stream
 
+    def propose_stream(self, text, hints=""):
+        content, calls = self._propose
+        if calls:
+            return iter(()), calls
+        return iter(self._stream or ([content] if content else [])), []
+
 
 class AssistantTestCase(unittest.TestCase):
     def setUp(self) -> None:
         self._saved = {k: getattr(config, k) for k in (
             "BARGEIN_ENABLED", "LEARNING_ENABLED", "SECURITY_AUDIT", "AGENT_ENABLED",
-            "FOLLOWUP_SECONDS", "STREAM_TTS",
+            "FOLLOWUP_SECONDS", "STREAM_TTS", "METRICS_ENABLED",
         ) if hasattr(config, k)}
         config.BARGEIN_ENABLED = False
         config.LEARNING_ENABLED = False
         config.SECURITY_AUDIT = False
         config.AGENT_ENABLED = True
         config.FOLLOWUP_SECONDS = 0
+        config.STREAM_TTS = True
+        config.METRICS_ENABLED = False
         self.events: list[tuple[str, str]] = []
         self.a = assistant.Assistant(lambda k, p: self.events.append((k, p)))
         self.a.transcriber = FakeTranscriber()
@@ -165,6 +177,71 @@ class TestAgent(AssistantTestCase):
             media.assert_called_once_with("play")
         self.assertTrue(self.spoken()[-1].startswith("Listo:"))
 
+
+class TestStreaming(AssistantTestCase):
+    def test_conversacion_se_dice_frase_por_frase(self) -> None:
+        self.a.brain = FakeBrain(stream=["Hola, Mr. C, qué gusto oírte.", "Hoy hace buen día."])
+        self.say("Neo, ¿cómo estás hoy?")
+        self.assertEqual(self.a.speaker.fed, ["Hola, Mr. C, qué gusto oírte.", "Hoy hace buen día."])
+        self.assertEqual(self.kinds("neo_chunk"), self.a.speaker.fed)
+        self.assertEqual(self.kinds("neo")[-1], "Hola, Mr. C, qué gusto oírte. Hoy hace buen día.")
+        self.assertFalse(self.a.speaking)
+
+    def test_stream_vacio_pide_repetir(self) -> None:
+        self.a.brain = FakeBrain(stream=[])
+        self.say("Neo, cuéntame algo")
+        self.assertEqual(self.spoken(), ["¿Me lo repites, Mr. C?"])
+
+    def test_stream_desactivado_usa_respuesta_completa(self) -> None:
+        config.STREAM_TTS = False
+        self.a.brain = FakeBrain(propose=("Todo bien, Mr. C.", []))
+        self.say("Neo, ¿cómo estás hoy?")
+        self.assertEqual(self.a.speaker.said, ["Todo bien, Mr. C."])
+        self.assertEqual(self.a.speaker.fed, [])
+
+    def test_barge_in_corta_el_stream(self) -> None:
+        config.BARGEIN_ENABLED = True
+        a = self.a
+
+        class Interrupting(FakeSpeaker):
+            def __init__(self):
+                super().__init__()
+                self.log: list[str] = []
+
+            def feed(self, text):
+                super().feed(text)
+                self.log.append(text)
+
+            def is_playing(self):
+                return bool(self.fed) and "stop" not in self.log
+
+            def stop(self):
+                self.log.append("stop")
+
+        a.speaker = Interrupting()
+        stopped = threading.Event()
+
+        def sentences():
+            yield "Primera frase bastante larga."
+            a.transcriber.next = "Neo para"
+            a.bargein_q.put(AUDIO)
+            stopped.wait(2)
+            yield "Segunda frase que no debe sonar."
+
+        a.brain = FakeBrain()
+        a.brain.propose_stream = lambda text, hints="": (sentences(), [])
+        real_stop = a.speaker.stop
+
+        def stop_and_signal():
+            real_stop()
+            stopped.set()
+
+        a.speaker.stop = stop_and_signal
+        self.say("Neo, cuéntame una historia")
+        # Lo último que pasa en el altavoz es un stop: nada suena tras el barge-in.
+        self.assertEqual(a.speaker.log[0], "Primera frase bastante larga.")
+        self.assertEqual(a.speaker.log[-1], "stop")
+        self.assertEqual(a.utterances.qsize(), 1)
 
 if __name__ == "__main__":
     unittest.main()

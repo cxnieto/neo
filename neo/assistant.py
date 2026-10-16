@@ -4,7 +4,8 @@ No conoce la GUI. Publica lo que pasa con ``emit(kind, payload)`` y la vista
 (``neo.ui.window``) lo pinta. Así la lógica de voz se prueba sin Tk.
 
 Eventos: ``state`` (estado del orbe), ``ready``, ``fatal``, ``error``, ``user``,
-``neo`` (respuesta completa), ``overlay`` ("show"/"hide").
+``neo_chunk`` (una frase en streaming), ``neo`` (respuesta completa),
+``overlay`` ("show"/"hide").
 """
 from __future__ import annotations
 
@@ -12,8 +13,8 @@ import logging
 import queue
 import threading
 import time
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from typing import Callable
 
 import numpy as np
 
@@ -22,6 +23,7 @@ from neo.audio import voiceid
 from neo.audio.listener import Listener
 from neo.brain import agent, intents
 from neo.memory import learning
+from neo.metrics import TurnTimer
 from neo.proactive import Monitor, Proactive
 from neo.system import vision
 from neo.text import normalize
@@ -29,6 +31,7 @@ from neo.text import normalize
 log = logging.getLogger("neo")
 
 Emit = Callable[[str, str], None]
+Reply = str | Iterator[str]  # texto listo o frases que llegan en streaming
 
 # Segundos que NEO espera un "sí/no" hablado tras pedir confirmación (sin repetir "Neo").
 CONFIRM_SECONDS = 12
@@ -73,6 +76,7 @@ class Assistant:
         self._speak_lock = threading.Lock()
         self._last_audio: np.ndarray | None = None  # último turno (para speaker ID)
 
+        self._timer: TurnTimer | None = None          # latencia del turno en curso
         self._enroll: list[np.ndarray] | None = None  # muestras de voz en curso
         self._watch: Monitor | None = None           # vigilancia de pantalla
 
@@ -156,8 +160,10 @@ class Assistant:
 
     # ---------- un turno ----------
     def handle_utterance(self, audio: np.ndarray) -> None:
+        timer = TurnTimer()
         self._state("transcribing")
         text = self.transcriber.transcribe(audio)
+        timer.mark("stt")
         if not text:
             self._state(self._rest_state())
             return
@@ -171,6 +177,7 @@ class Assistant:
         if not directed:
             self._state(self._rest_state())
             return
+        self._timer = timer
         heard = command or text
         self.emit("user", heard)
 
@@ -186,12 +193,76 @@ class Assistant:
             self.pending = None  # no fue sí/no: es una petición nueva
 
         self._state("thinking")
-        self._reply(self._run_command(command) if command else "¿Dime, Mr. C?")
+        reply = self._run_command(command) if command else "¿Dime, Mr. C?"
+        if isinstance(reply, str):
+            self._reply(reply)
+        else:
+            self._reply_stream(reply)
 
     def _reply(self, text: str) -> None:
         """Muestra y dice la respuesta, y abre la ventana de escucha que toque."""
+        self._mark("llm_first")
+        self._reset_first_audio()
         self.emit("neo", text)
         self._speak(text)
+        self._finish_turn()
+
+    def _reply_stream(self, sentences: Iterator[str]) -> None:
+        """Dice cada frase en cuanto el LLM la termina, con el oído abierto."""
+        self._reset_first_audio()
+        spoken: list[str] = []
+        done, cancel, gate = threading.Event(), threading.Event(), threading.Lock()
+
+        def produce() -> None:
+            try:
+                for sentence in sentences:
+                    with gate:  # check+feed atómico frente al corte por barge-in
+                        if cancel.is_set():
+                            break
+                        if not spoken:
+                            self._mark("llm_first")
+                            self._state("speaking")
+                        spoken.append(sentence)
+                        self.emit("neo_chunk", sentence)
+                        self.speaker.feed(sentence)
+            except Exception:  # noqa: BLE001
+                log.exception("Error en el streaming de la respuesta")
+            finally:
+                close = getattr(sentences, "close", None)
+                if close is not None:
+                    close()
+                done.set()
+
+        with self._speak_lock:
+            self.speaking = True
+            try:
+                self._clear_bargein()
+                if not config.BARGEIN_ENABLED:
+                    self.listener.pause()
+                threading.Thread(target=produce, name="neo-stream", daemon=True).start()
+                interrupted = False
+                if config.BARGEIN_ENABLED:
+                    interrupted = self._wait_or_bargein(busy=lambda: not done.is_set())
+                else:
+                    deadline = time.monotonic() + MAX_SPEAK_SECONDS
+                    while not done.wait(0.1) and time.monotonic() < deadline:
+                        pass
+                    self.speaker.wait(max(0.0, deadline - time.monotonic()))
+                with gate:
+                    cancel.set()
+                    if interrupted or not done.is_set():
+                        # Cortado o colgado: una frase encolada entre el corte y este
+                        # punto tampoco debe sonar.
+                        self.speaker.stop()
+            finally:
+                if not config.BARGEIN_ENABLED:
+                    self.listener.resume()
+                self.speaking = False
+
+        if not spoken:
+            self._reply("¿Me lo repites, Mr. C?")
+            return
+        self.emit("neo", " ".join(spoken))
         self._finish_turn()
 
     def _finish_turn(self) -> None:
@@ -200,12 +271,26 @@ class Assistant:
         window = CONFIRM_SECONDS if awaiting else config.FOLLOWUP_SECONDS
         self.active_until = time.monotonic() + window
         self._state("awaiting" if awaiting else self._rest_state())
+        timer, self._timer = self._timer, None
+        if timer is not None:
+            if self.speaker is not None and self.speaker.first_audio_at is not None:
+                timer.mark("first_audio", self.speaker.first_audio_at)
+            timer.finish()
+
+    def _mark(self, name: str) -> None:
+        if self._timer is not None:
+            self._timer.mark(name)
+
+    def _reset_first_audio(self) -> None:
+        if self.speaker is not None:
+            self.speaker.first_audio_at = None
 
     # ---------- decidir ----------
-    def _run_command(self, command: str) -> str:
+    def _run_command(self, command: str) -> Reply:
         """Resuelve un turno y devuelve la respuesta. Deja en ``pending`` lo que espera un "sí"."""
         special = self._special_command(command)
         if special is not None:
+            self._route("special")
             return special
         if not config.AGENT_ENABLED:
             return self._classic(command)
@@ -213,8 +298,14 @@ class Assistant:
         if not agent.looks_compound(command):
             cmd = intents.parse(command)
             if cmd is not None:
+                self._route("regex")
                 return self._dispatch_command(cmd)
+        self._route("agent")
         return self._agent(command)
+
+    def _route(self, name: str) -> None:
+        if self._timer is not None:
+            self._timer.route = name
 
     def _dispatch_command(self, cmd: intents.Command) -> str:
         """Aplica la política de seguridad a un Command de intents."""
@@ -228,18 +319,27 @@ class Assistant:
             safety.audit("EXEC", cmd.action, t, confirmed=False, outcome="ok", args=cmd.args)
         return result
 
-    def _classic(self, command: str) -> str:
+    def _classic(self, command: str) -> Reply:
         cmd = intents.parse(command)
         if cmd is not None:
+            self._route("regex")
             return self._dispatch_command(cmd)
+        self._route("chat")
+        if config.STREAM_TTS and not config.BRAIN_USE_TOOLS:
+            return self.brain.ask_stream(command)
         reply = self.brain.ask(command)
         if self.brain.pending is not None:
             run, name = self.brain.pending
             self.pending = Pending(safety.CONFIRM, run=run, action=name)
         return reply
 
-    def _agent(self, command: str) -> str:
-        result = agent.propose(self.brain, command)
+    def _agent(self, command: str) -> Reply:
+        if config.STREAM_TTS:
+            result = agent.propose_stream(self.brain, command)
+        else:
+            result = agent.propose(self.brain, command)
+        if result.stream is not None:
+            return result.stream
         if result.plan is not None:
             self.pending = Pending(result.plan.tier(), plan=result.plan, request=command)
             return result.plan.summary()

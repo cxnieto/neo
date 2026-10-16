@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import ctypes
 import subprocess
+from collections.abc import Callable
 from ctypes import wintypes
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
-from typing import Callable
 
 from neo.system import app_launcher
 

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import datetime
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
 
 from neo.memory import facts as memory
 from neo.memory import learning, reminders

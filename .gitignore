@@ -13,6 +13,9 @@ reminders.db
 voiceprint.npy
 neo.log*
 audit.log
+latency.csv
+.ruff_cache/
+.pytest_cache/
 dist/
 build/
 *.spec
