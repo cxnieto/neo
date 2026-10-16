@@ -5,7 +5,6 @@ import threading
 from typing import Callable
 
 import numpy as np
-import sounddevice as sd
 import webrtcvad
 
 from neo import config
@@ -21,7 +20,7 @@ class Listener:
         self.vad = webrtcvad.Vad(config.VAD_AGGRESSIVENESS)
 
         self._paused = threading.Event()
-        self._stream: sd.InputStream | None = None
+        self._stream = None
 
         self._triggered = False
         self._voiced: list[np.ndarray] = []
@@ -36,11 +35,17 @@ class Listener:
         self._max_frames = max(1, config.MAX_UTTERANCE_MS // config.FRAME_MS)
 
     def start(self) -> None:
+        import sounddevice as sd
+
         self._stream = sd.InputStream(
             samplerate=self.sample_rate, channels=1, dtype="int16",
             blocksize=self.frame_len, callback=self._callback,
         )
         self._stream.start()
+
+    @property
+    def paused(self) -> bool:
+        return self._paused.is_set()
 
     def pause(self) -> None:
         self._paused.set()

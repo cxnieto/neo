@@ -81,6 +81,9 @@ class Speaker:
         except Exception:  # noqa: BLE001
             pass
 
+    def close(self) -> None:
+        self.stop()
+
     # ---------- Piper (local) ----------
     def _piper_pcm(self, text: str) -> np.ndarray:
         proc = subprocess.run(

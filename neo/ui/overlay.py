@@ -43,7 +43,7 @@ class Overlay:
         self.orb.canvas.bind("<B1-Motion>", self._drag)
         self._dx = self._dy = 0
 
-        self._visible = True
+        self.visible = True
 
     def _press(self, event) -> None:
         self._dx, self._dy = event.x, event.y
@@ -62,14 +62,14 @@ class Overlay:
     def show(self) -> None:
         self.win.deiconify()
         self.win.attributes("-topmost", True)
-        self._visible = True
+        self.visible = True
 
     def hide(self) -> None:
         self.win.withdraw()
-        self._visible = False
+        self.visible = False
 
     def toggle(self) -> None:
-        self.hide() if self._visible else self.show()
+        self.hide() if self.visible else self.show()
 
     def destroy(self) -> None:
         try:

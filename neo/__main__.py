@@ -1,3 +1,3 @@
-from neo.assistant import main
+from neo.app import main
 
 main()
