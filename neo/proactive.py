@@ -114,7 +114,7 @@ class Proactive:
         self._stop.wait(5)
         while not self._stop.is_set():
             now = time.monotonic()
-            for mon in self.monitors:
+            for mon in list(self.monitors):  # el Assistant puede añadir/quitar monitores
                 for msg in mon.poll(now):
                     try:
                         self.announce(msg)

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ctypes
 import subprocess
+import time
 from collections.abc import Callable
 from ctypes import wintypes
 from datetime import datetime
@@ -162,6 +163,9 @@ def show_desktop() -> str:
     return "Mostrando el escritorio."
 
 
+_SEARCH_SECONDS = 4.0
+
+
 def search_files(query: str) -> str:
     """Busca archivos por nombre en las carpetas del usuario (solo lee)."""
     query = (query or "").strip()
@@ -170,11 +174,14 @@ def search_files(query: str) -> str:
     roots = [Path.home() / d for d in ("Desktop", "Documents", "Downloads", "Pictures")]
     needle = query.lower()
     found: list[str] = []
+    deadline = time.monotonic() + _SEARCH_SECONDS  # carpetas enormes: no colgar la voz
     for root in roots:
         if not root.exists():
             continue
         try:
             for p in root.rglob("*"):
+                if time.monotonic() > deadline:
+                    break
                 if p.is_file() and needle in p.name.lower():
                     found.append(p.name)
                     if len(found) >= 5:

@@ -235,6 +235,7 @@ class Assistant:
                     close()
                 done.set()
 
+        interrupted = False
         with self._speak_lock:
             self.speaking = True
             try:
@@ -242,7 +243,6 @@ class Assistant:
                 if not config.BARGEIN_ENABLED:
                     self.listener.pause()
                 threading.Thread(target=produce, name="neo-stream", daemon=True).start()
-                interrupted = False
                 if config.BARGEIN_ENABLED:
                     interrupted = self._wait_or_bargein(busy=lambda: not done.is_set())
                 else:
@@ -261,10 +261,11 @@ class Assistant:
                     self.listener.resume()
                 self.speaking = False
 
-        if not spoken:
+        if spoken:
+            self.emit("neo", " ".join(spoken))
+        elif not interrupted:
             self._reply("¿Me lo repites, Mr. C?")
             return
-        self.emit("neo", " ".join(spoken))
         self._finish_turn()
 
     def _finish_turn(self) -> None:
