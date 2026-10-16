@@ -6,7 +6,7 @@ import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
-import learning
+from neo.memory import learning
 
 # Apps de sistema / UWP que no aparecen como .lnk en el menú Inicio.
 BUILTINS: dict[str, str] = {

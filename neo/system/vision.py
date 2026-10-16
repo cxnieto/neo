@@ -3,8 +3,8 @@ from __future__ import annotations
 import io
 import logging
 
-import config
-import persona
+from neo import config
+from neo.brain import persona
 
 log = logging.getLogger("neo.vision")
 

@@ -4,9 +4,9 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import agent
-import pc_control
-import safety
+from neo.brain import agent
+from neo.system import pc_control
+from neo import safety
 
 
 class FakeBrain:

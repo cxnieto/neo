@@ -8,7 +8,7 @@ from contextlib import closing
 from datetime import datetime, timedelta
 from pathlib import Path
 
-import config
+from neo import config
 
 log = logging.getLogger("neo.reminders")
 

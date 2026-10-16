@@ -8,7 +8,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
-import config
+from neo import config
 
 log = logging.getLogger("neo.learning")
 

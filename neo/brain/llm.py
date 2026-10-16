@@ -4,10 +4,10 @@ import json
 import logging
 from typing import Any, Callable
 
-import config
-import conversation
-import memory
-import tools
+from neo import config
+from neo.memory import conversation
+from neo.memory import facts as memory
+from neo.brain import tools
 
 log = logging.getLogger("neo.brain")
 

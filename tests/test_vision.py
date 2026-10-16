@@ -4,8 +4,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import config
-import vision
+from neo import config
+from neo.system import vision
 
 
 class _FakeClient:
@@ -63,7 +63,7 @@ class TestVision(unittest.TestCase):
 
 class TestIntentsVision(unittest.TestCase):
     def setUp(self) -> None:
-        import intents
+        from neo.brain import intents
         self.intents = intents
         config.VISION_ENABLED = True
         vision._CLIENT = _FakeClient()

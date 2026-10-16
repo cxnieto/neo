@@ -5,8 +5,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import config
-import memory
+from neo import config
+from neo.memory import facts as memory
 
 
 class TestRecallVoz(unittest.TestCase):

@@ -5,7 +5,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-import config
+from neo import config
 
 log = logging.getLogger("neo.conversation")
 

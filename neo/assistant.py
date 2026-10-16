@@ -13,22 +13,23 @@ import numpy as np
 import pystray
 from PIL import Image, ImageDraw
 
-import agent
-import config
-import intents
-import learning
-import logsetup
-import safety
-import theme
-import vision
-import voiceid
-from brain import Brain
-from listener import Listener
-from orb import Orb
-from overlay import Overlay
-from proactive import Monitor, Proactive
-from stt import Transcriber
-from tts import Speaker
+from neo.brain import agent
+from neo import config
+from neo.paths import BASE_DIR
+from neo.brain import intents
+from neo.memory import learning
+from neo import logsetup
+from neo import safety
+from neo.ui import theme
+from neo.system import vision
+from neo.audio import voiceid
+from neo.brain.llm import Brain
+from neo.audio.listener import Listener
+from neo.ui.orb import Orb
+from neo.ui.overlay import Overlay
+from neo.proactive import Monitor, Proactive
+from neo.audio.stt import Transcriber
+from neo.audio.tts import Speaker
 
 log = logging.getLogger("neo")
 
@@ -104,7 +105,7 @@ class NeoApp:
         ctk.set_appearance_mode("dark")
         self.root.title("NEO")
         try:
-            icon = os.path.join(str(config._base_dir()), "neo.ico")
+            icon = os.path.join(str(BASE_DIR), "neo.ico")
             if os.path.exists(icon):
                 self.root.iconbitmap(icon)
         except Exception:  # noqa: BLE001
@@ -181,7 +182,7 @@ class NeoApp:
 
     # ---------- bandeja ----------
     def _build_tray(self) -> pystray.Icon:
-        icon_path = os.path.join(str(config._base_dir()), "neo.ico")
+        icon_path = os.path.join(str(BASE_DIR), "neo.ico")
         try:
             image = Image.open(icon_path).convert("RGBA")
         except Exception:  # noqa: BLE001

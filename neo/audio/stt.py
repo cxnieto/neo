@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-import config
+from neo import config
 
 log = logging.getLogger("neo.stt")
 

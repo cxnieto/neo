@@ -6,7 +6,7 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Iterable
 
-import config
+from neo import config
 
 log = logging.getLogger("neo.safety")
 

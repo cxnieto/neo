@@ -4,8 +4,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import theme
-from orb import Appearance, appearance
+from neo.ui import theme
+from neo.ui.orb import Appearance, appearance
 
 PALETTE = set(theme.STATE_COLORS.values())
 KNOWN_STATES = list(theme.STATE_COLORS.keys())

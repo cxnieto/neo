@@ -5,8 +5,8 @@ emite tool-calls correctas en modo agente, que Piper está, y que el ruteo de
 intents funciona. NO ejecuta acciones (no abre apps ni cambia volumen) ni
 reproduce audio. Usa bases de datos temporales para no tocar tu memoria real.
 
-Uso:
-    C:\\Proyectos\\neo\\.venv\\Scripts\\python.exe C:\\Proyectos\\neo\\selftest.py
+Uso (desde la raíz del proyecto):
+    .venv\\Scripts\\python.exe -m neo.selftest
 """
 from __future__ import annotations
 
@@ -21,15 +21,15 @@ os.environ["LEARNING_DB"] = str(Path(_tmp) / "learning.db")
 os.environ["MEMORY_ENABLED"] = "1"
 os.environ["LEARNING_ENABLED"] = "1"
 
-import logsetup
+from neo import logsetup
 
 logsetup.configure()
 
-import config
-import intents
-import learning
-import memory
-import persona
+from neo import config
+from neo.brain import intents
+from neo.memory import learning
+from neo.memory import facts as memory
+from neo.brain import persona
 
 OK, WARN, FAIL = "[OK]  ", "[WARN]", "[FALLO]"
 _fails = 0
@@ -86,7 +86,7 @@ for frase, etiqueta in casos.items():
     cmd = intents.parse(frase)
     check(cmd is not None, f"'{frase}' -> intent ({etiqueta})", f"'{frase}' no fue reconocido")
 
-import agent as _agent
+from neo.brain import agent as _agent
 
 check(_agent.looks_compound("abre Spotify y baja el volumen"),
       "heurístico de orden compuesta detecta el 'y'", "el heurístico de compuesta falló")
@@ -94,7 +94,7 @@ check(_agent.looks_compound("abre Spotify y baja el volumen"),
 # ---------------------------------------------------------------- cerebro real
 section("Cerebro / agente (Ollama REAL — puede tardar en cargar el modelo)")
 try:
-    from brain import Brain
+    from neo.brain.llm import Brain
 
     brain = Brain()
     print(f"{OK}Backend del cerebro: {brain.describe()}")
@@ -117,7 +117,7 @@ except Exception as exc:  # noqa: BLE001
 # ---------------------------------------------------------------- visión (VLM)
 section("Visión (moondream — si está descargado)")
 try:
-    import vision
+    from neo.system import vision
 
     respuesta = vision.look("describe brevemente la pantalla")
     if "no tengo visión instalada" in respuesta.lower():
@@ -134,7 +134,7 @@ check(piper_ok, "Piper y la voz presentes", "falta piper.exe o la voz (.onnx)", 
 
 # ---------------------------------------------------------------- seguridad
 section("Seguridad (tiers, pánico, auditoría)")
-import safety
+from neo import safety
 
 check(safety.tier("shutdown_pc") == safety.HIGH, "apagar es HIGH", "apagar no es HIGH")
 check(safety.tier("loquesea") == safety.CONFIRM,

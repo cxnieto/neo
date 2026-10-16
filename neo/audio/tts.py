@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import sounddevice as sd
 
-import config
+from neo import config
 
 log = logging.getLogger("neo.tts")
 

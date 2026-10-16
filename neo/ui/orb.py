@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-import theme
+from neo.ui import theme
 
 # Tamaño del lienzo y geometría del orbe (en píxeles).
 SIZE = 140

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import logging
 
-import theme
-from orb import SIZE, Orb
+from neo.ui import theme
+from neo.ui.orb import SIZE, Orb
 
 log = logging.getLogger("neo.overlay")
 

@@ -8,7 +8,7 @@ import numpy as np
 import sounddevice as sd
 import webrtcvad
 
-import config
+from neo import config
 
 
 class Listener:

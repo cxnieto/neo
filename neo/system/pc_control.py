@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-import app_launcher
+from neo.system import app_launcher
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 

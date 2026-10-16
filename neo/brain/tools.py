@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-import pc_control as pc
-import web
+from neo.system import pc_control as pc
+from neo.system import web
 
 # Esquema de herramientas (formato OpenAI/Ollama) que se ofrece al modelo.
 TOOLS: list[dict[str, Any]] = [

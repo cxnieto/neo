@@ -6,10 +6,11 @@ import os
 from pathlib import Path
 from typing import Any
 
+from neo.paths import BASE_DIR
+
 log = logging.getLogger("neo.persona")
 
-_BASE = Path(__file__).parent
-_PATH = Path(os.getenv("PERSONALITY_FILE", str(_BASE / "personality.json")))
+_PATH = Path(os.getenv("PERSONALITY_FILE", str(BASE_DIR / "personality.json")))
 
 # Personalidad por defecto (respaldo si falta o está corrupto el archivo).
 DEFAULT: dict[str, Any] = {

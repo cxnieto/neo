@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 
-import config
+from neo import config
 
 log = logging.getLogger("neo.web")
 

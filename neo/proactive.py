@@ -6,8 +6,8 @@ import time
 from datetime import datetime
 from typing import Callable
 
-import config
-import reminders
+from neo import config
+from neo.memory import reminders
 
 log = logging.getLogger("neo.proactive")
 

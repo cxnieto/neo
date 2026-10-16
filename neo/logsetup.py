@@ -4,13 +4,10 @@ import logging
 import sys
 import threading
 from logging.handlers import RotatingFileHandler
-from pathlib import Path
 
-if getattr(sys, "frozen", False):
-    _BASE = Path(sys.executable).parent
-else:
-    _BASE = Path(__file__).parent
-LOG_PATH = _BASE / "neo.log"
+from neo.paths import BASE_DIR
+
+LOG_PATH = BASE_DIR / "neo.log"
 
 _configured = False
 

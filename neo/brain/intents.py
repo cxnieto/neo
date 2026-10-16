@@ -6,12 +6,12 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Callable
 
-import learning
-import memory
-import pc_control as pc
-import reminders
-import vision
-import web
+from neo.memory import learning
+from neo.memory import facts as memory
+from neo.system import pc_control as pc
+from neo.memory import reminders
+from neo.system import vision
+from neo.system import web
 
 
 @dataclass

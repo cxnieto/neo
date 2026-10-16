@@ -5,9 +5,9 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-import learning
-import pc_control as pc
-import safety
+from neo.memory import learning
+from neo.system import pc_control as pc
+from neo import safety
 
 log = logging.getLogger("neo.agent")
 
