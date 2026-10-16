@@ -182,12 +182,14 @@ class Assistant:
         self.emit("user", heard)
 
         if config.PANIC_ENABLED and safety.is_panic(heard):
+            self._route("panic")
             self.pending = None
             safety.audit("PANIC", "panic", safety.HIGH, outcome="abortado")
             self._reply("Cancelado, Mr. C. Aquí me detengo.")
             return
 
         if self.pending is not None:
+            self._route("confirm")
             if self._answer_confirmation(heard):
                 return
             self.pending = None  # no fue sí/no: es una petición nueva

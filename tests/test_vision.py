@@ -17,7 +17,7 @@ class _FakeClient:
         self.es_text = es_text
         self.raise_exc = raise_exc
 
-    def chat(self, model, messages, options=None):
+    def chat(self, model, messages, options=None, keep_alive=None):
         if self.raise_exc is not None:
             raise self.raise_exc
         content = self.vlm_text if model == config.VISION_MODEL else self.es_text

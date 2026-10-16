@@ -66,7 +66,9 @@ def _rephrase(question: str, raw: str) -> str:
             {"role": "system", "content": persona.system_prompt()},
             {"role": "user", "content": user},
         ],
-        options={"num_predict": config.MAX_TOKENS},
+        # Mismo num_ctx/keep_alive que el cerebro: si cambian, Ollama recarga el modelo.
+        options={"num_predict": config.MAX_TOKENS, "num_ctx": config.OLLAMA_NUM_CTX},
+        keep_alive=config.OLLAMA_KEEP_ALIVE,
     )
     return (resp["message"].get("content") or "").strip()
 

@@ -18,6 +18,8 @@ from pathlib import Path
 _tmp = tempfile.mkdtemp(prefix="neo_selftest_")
 os.environ["MEMORY_DB"] = str(Path(_tmp) / "memory.db")
 os.environ["LEARNING_DB"] = str(Path(_tmp) / "learning.db")
+os.environ["CONVERSATION_DB"] = str(Path(_tmp) / "conversation.db")
+os.environ["METRICS_ENABLED"] = "0"
 os.environ["MEMORY_ENABLED"] = "1"
 os.environ["LEARNING_ENABLED"] = "1"
 
@@ -110,6 +112,18 @@ try:
     check("open_app" in nombres, "el agente pide open_app", "el agente NO pidió open_app", warn=True)
     check(any("volume" in n for n in nombres), "el agente pide ajustar volumen",
           "el agente NO pidió volumen", warn=True)
+
+    # 3) Streaming: cuánto tarda la primera frase frente a la respuesta completa.
+    import time
+
+    t0 = time.perf_counter()
+    frases = brain.ask_stream("Cuéntame en tres frases qué puedes hacer por mí.")
+    primera = next(frases, "")
+    t_first = (time.perf_counter() - t0) * 1000
+    resto = list(frases)
+    t_all = (time.perf_counter() - t0) * 1000
+    check(bool(primera), f"streaming: 1.ª frase en {t_first:.0f} ms, respuesta completa en {t_all:.0f} ms "
+          f"({1 + len(resto)} frases)", "el streaming no devolvió frases", warn=True)
 except Exception as exc:  # noqa: BLE001
     print(f"{WARN} No pude probar el cerebro (¿Ollama apagado?): {exc}")
 
@@ -127,9 +141,28 @@ except Exception as exc:  # noqa: BLE001
     print(f"{WARN} No pude probar la visión: {exc}")
 
 # ---------------------------------------------------------------- voz (Piper)
-section("Voz (Piper) — solo presencia, sin reproducir audio")
+section("Voz (Piper) — sintetiza sin reproducir audio")
 piper_ok = Path(config.PIPER_EXE).exists() and Path(config.PIPER_VOICE).exists()
 check(piper_ok, "Piper y la voz presentes", "falta piper.exe o la voz (.onnx)", warn=True)
+if piper_ok:
+    import time
+
+    from neo.audio.tts import PiperProcess
+
+    piper = PiperProcess(Path(config.PIPER_EXE), Path(config.PIPER_VOICE))
+    try:
+        piper.start()
+        tiempos = []
+        for frase in ("Hola, Mr. C.", "Esta es la segunda frase, ya con el modelo cargado."):
+            t0 = time.perf_counter()
+            pcm, rate = piper.synth(frase)
+            tiempos.append((time.perf_counter() - t0) * 1000)
+        check(pcm.size > 0, f"Piper persistente sintetiza ({rate} Hz): {tiempos[0]:.0f} ms y "
+              f"{tiempos[1]:.0f} ms, mismo proceso", "Piper persistente no devolvió audio")
+    except Exception as exc:  # noqa: BLE001
+        check(False, "", f"Piper persistente falló ({exc}); NEO usará un proceso por frase", warn=True)
+    finally:
+        piper.close()
 
 # ---------------------------------------------------------------- seguridad
 section("Seguridad (tiers, pánico, auditoría)")
