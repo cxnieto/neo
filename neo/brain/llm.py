@@ -130,8 +130,12 @@ class Brain:
             )
             log.info("Modelo %s en memoria (%.0f ms).", config.OLLAMA_MODEL,
                      (time.perf_counter() - start) * 1000)
-        except Exception:  # noqa: BLE001
-            log.warning("No pude precargar %s", config.OLLAMA_MODEL, exc_info=True)
+        except Exception as exc:  # noqa: BLE001
+            if getattr(exc, "status_code", None) == 404:
+                log.error("Ollama no tiene el modelo %s. Descárgalo con: ollama pull %s "
+                          "o cambia OLLAMA_MODEL en .env", config.OLLAMA_MODEL, config.OLLAMA_MODEL)
+            else:
+                log.warning("No pude precargar %s", config.OLLAMA_MODEL, exc_info=True)
 
     @staticmethod
     def _init_groq():

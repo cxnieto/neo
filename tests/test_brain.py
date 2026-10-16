@@ -46,12 +46,14 @@ class BrainTestCase(unittest.TestCase):
     def setUp(self) -> None:
         self._saved = {k: getattr(config, k) for k in (
             "CONVERSATION_ENABLED", "MEMORY_ENABLED", "BRAIN_BACKEND", "GROQ_API_KEY",
+            "BRAIN_FALLBACK_GROQ",
             "HISTORY_TURNS", "OLLAMA_KEEP_ALIVE", "OLLAMA_NUM_CTX",
         )}
         config.CONVERSATION_ENABLED = False
         config.MEMORY_ENABLED = False
         config.BRAIN_BACKEND = "ollama"
         config.GROQ_API_KEY = ""
+        config.BRAIN_FALLBACK_GROQ = True  # independiente del .env local
         config.HISTORY_TURNS = 3
         config.OLLAMA_KEEP_ALIVE = -1.0
         config.OLLAMA_NUM_CTX = 4096

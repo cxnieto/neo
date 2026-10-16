@@ -99,6 +99,11 @@ try:
 
     brain = Brain()
     print(f"{OK}Backend del cerebro: {brain.describe()}")
+    if brain._ollama is not None:
+        modelos = {m.model for m in brain._ollama.list().models}
+        check(config.OLLAMA_MODEL in modelos, f"Ollama tiene {config.OLLAMA_MODEL}",
+              f"Ollama no tiene {config.OLLAMA_MODEL}. Instalados: {sorted(modelos) or 'ninguno'}. "
+              f"Ejecuta: ollama pull {config.OLLAMA_MODEL}")
 
     # 1) Conversación: NO debe emitir tool-calls.
     txt, calls = brain.propose_raw("hola, ¿cómo estás?")
