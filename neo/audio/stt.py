@@ -83,5 +83,8 @@ class Transcriber:
             language=config.WHISPER_LANGUAGE,
             beam_size=1,
             vad_filter=True,
+            # Cada turno es independiente: condicionar al texto previo repite alucinaciones.
+            condition_on_previous_text=False,
+            hotwords=config.WHISPER_HOTWORDS or None,
         )
         return " ".join(seg.text.strip() for seg in segments).strip()

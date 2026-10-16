@@ -20,6 +20,22 @@ BRAIN_FALLBACK_GROQ: bool = os.getenv("BRAIN_FALLBACK_GROQ", "1") == "1"
 # Cerebro local (Ollama)
 OLLAMA_HOST: str = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
 OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen2.5:7b-instruct")
+
+
+def _keep_alive(raw: str) -> float | str:
+    """Ollama acepta segundos (número; -1 = siempre) o duraciones tipo "10m"."""
+    try:
+        return float(raw)
+    except ValueError:
+        return raw
+
+
+# Tiempo que el modelo queda en VRAM sin uso. -1 = siempre (sin arranque en frío).
+OLLAMA_KEEP_ALIVE: float | str = _keep_alive(os.getenv("OLLAMA_KEEP_ALIVE", "-1"))
+# Ventana de contexto explícita: evita que Ollama recorte en silencio el system prompt.
+OLLAMA_NUM_CTX: int = int(os.getenv("OLLAMA_NUM_CTX", "8192"))
+# Turnos (pregunta + respuesta) que el cerebro mantiene en RAM; el resto queda en disco.
+HISTORY_TURNS: int = int(os.getenv("HISTORY_TURNS", "12"))
 # Autoarranque: si Ollama no responde, NEO lo levanta por su cuenta (modo offline autosuficiente)
 OLLAMA_AUTOSTART: bool = os.getenv("OLLAMA_AUTOSTART", "1") == "1"
 _DEFAULT_OLLAMA_EXE = Path(os.getenv("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama.exe"
@@ -42,6 +58,8 @@ BRAIN_USE_TOOLS: bool = os.getenv("BRAIN_USE_TOOLS", "0") == "1"
 WHISPER_MODEL: str = os.getenv("WHISPER_MODEL", "small")
 WHISPER_DEVICE: str = os.getenv("WHISPER_DEVICE", "auto")
 WHISPER_LANGUAGE: str = os.getenv("WHISPER_LANGUAGE", "es")
+# Palabras que Whisper debe favorecer (la wake word): menos "Leo"/"Nel" por "Neo".
+WHISPER_HOTWORDS: str = os.getenv("WHISPER_HOTWORDS", "Neo")
 
 SAMPLE_RATE: int = 16000
 
