@@ -5,7 +5,9 @@ No conoce la GUI. Publica lo que pasa con ``emit(kind, payload)`` y la vista
 
 Eventos: ``state`` (estado del orbe), ``ready``, ``fatal``, ``error``, ``user``,
 ``neo_chunk`` (una frase en streaming), ``neo`` (respuesta completa),
-``overlay`` ("show"/"hide").
+``overlay`` ("show"/"hide"), ``latency`` (ms hasta el primer audio del turno).
+
+Entrada: voz (``Listener``) o texto escrito en la ventana (``submit_text``).
 """
 from __future__ import annotations
 
@@ -58,7 +60,7 @@ class Pending:
 class Assistant:
     def __init__(self, emit: Emit) -> None:
         self.emit = emit
-        self.utterances: queue.Queue[np.ndarray] = queue.Queue()
+        self.utterances: queue.Queue[np.ndarray | str] = queue.Queue()
         self.bargein_q: queue.Queue[np.ndarray] = queue.Queue()
         self.listener = Listener(self._on_utterance)
         self.proactive = Proactive(self._announce)
@@ -79,6 +81,7 @@ class Assistant:
         self._timer: TurnTimer | None = None          # latencia del turno en curso
         self._enroll: list[np.ndarray] | None = None  # muestras de voz en curso
         self._watch: Monitor | None = None           # vigilancia de pantalla
+        self._typed = False                          # el turno en curso llegó escrito
 
     # ---------- ciclo de vida ----------
     def start(self) -> None:
@@ -129,14 +132,22 @@ class Assistant:
         log.info("NEO listo · STT en %s · %s", self.transcriber.device, self.brain.describe())
 
         while True:
-            audio = self.utterances.get()
+            item = self.utterances.get()
             try:
-                self.handle_utterance(audio)
+                if isinstance(item, str):
+                    self.handle_text(item)
+                else:
+                    self.handle_utterance(item)
             except Exception as exc:  # noqa: BLE001
                 log.exception("Error procesando un turno de voz")
                 self.emit("error", str(exc))
 
-    # ---------- audio entrante ----------
+    # ---------- entrada ----------
+    def submit_text(self, text: str) -> None:
+        """Encola un mensaje escrito (lo llama la GUI desde su hilo)."""
+        if text.strip():
+            self.utterances.put(text.strip())
+
     def _on_utterance(self, audio: np.ndarray) -> None:
         if self.speaking:
             # Mientras NEO habla: solo escuchamos por si lo interrumpen (barge-in).
@@ -178,7 +189,22 @@ class Assistant:
             self._state(self._rest_state())
             return
         self._timer = timer
-        heard = command or text
+        self._typed = False
+        self._turn(command or text, command)
+
+    def handle_text(self, text: str) -> None:
+        """Un turno escrito: siempre va dirigido a NEO; la wake word es opcional."""
+        if self._enroll is not None:
+            self._reply("Ahora mismo estoy aprendiendo tu voz, Mr. C. Háblame en voz alta.")
+            return
+        directed, command = self._resolve(text)
+        command = command if directed and command else text.strip()
+        self._timer = TurnTimer()
+        self._last_audio = None
+        self._typed = True
+        self._turn(command, command)
+
+    def _turn(self, heard: str, command: str) -> None:
         self.emit("user", heard)
 
         if config.PANIC_ENABLED and safety.is_panic(heard):
@@ -273,12 +299,15 @@ class Assistant:
         awaiting = self.pending is not None
         window = CONFIRM_SECONDS if awaiting else config.FOLLOWUP_SECONDS
         self.active_until = time.monotonic() + window
-        self._state("awaiting" if awaiting else self._rest_state())
         timer, self._timer = self._timer, None
         if timer is not None:
             if self.speaker is not None and self.speaker.first_audio_at is not None:
                 timer.mark("first_audio", self.speaker.first_audio_at)
-            timer.finish()
+            row = timer.finish()
+            shown = row.get("first_audio_ms") or row.get("total_ms")
+            if shown is not None:
+                self.emit("latency", str(shown))
+        self._state("awaiting" if awaiting else self._rest_state())
 
     def _mark(self, name: str) -> None:
         if self._timer is not None:
@@ -355,6 +384,11 @@ class Assistant:
         if safety.affirm_ok(text, p.tier):
             self.pending = None
             # Acciones de alto riesgo: exige que la voz sea la de Mr. C.
+            if p.tier == safety.HIGH and self._typed:
+                safety.audit("DENY", p.action or "accion", safety.HIGH, confirmed=False,
+                             outcome="confirmación escrita")
+                self._reply("Algo tan delicado lo confirmo solo por voz, Mr. C. Pídemelo hablando.")
+                return True
             if p.tier == safety.HIGH and not voiceid.is_owner(self._last_audio):
                 safety.audit("DENY", p.action or "accion", safety.HIGH, confirmed=False,
                              outcome="voz no reconocida")

@@ -1,3 +1,5 @@
+<p align="center"><img src="img/banner.png" alt="NEO — asistente de voz local para Windows" width="100%"></p>
+
 # NEO — asistente de voz local para Windows
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
@@ -16,7 +18,11 @@ pantalla y vive en la bandeja del sistema con un HUD opcional.
 > English version: [README.md](README.md).
 
 <p align="center">
-  <img src="img/neo-img.jpg" alt="HUD de NEO: orbe de estados y consola (tema Dracula)" width="600">
+  <img src="img/neo-ui.png" alt="Ventana de NEO: orbe en vivo, estado, telemetría y conversación" width="760">
+</p>
+
+<p align="center">
+  <img src="img/neo-states.gif" alt="Estados del orbe: reposo, escuchando, pensando, hablando, esperando sí/no" width="200">
 </p>
 
 ## Cómo funciona
@@ -65,6 +71,25 @@ así la voz se carga una sola vez.
 | Seguridad | Niveles de riesgo, "confirmo" estricto para HIGH, huella de voz, freno de pánico, auditoría |
 | Interfaz | HUD en Tkinter con orbe animado, icono de bandeja, overlay siempre visible |
 
+## Diseño
+
+La interfaz está hecha para leerse de un vistazo desde lejos:
+
+- **El orbe es el estado.** Un núcleo iridiscente (tres corrientes de color que se
+  mezclan, estilo Siri) dentro de un anillo HUD estilo JARVIS. Cada estado tiene su
+  paleta y su movimiento: respira en reposo, sigue tu voz al escuchar, gira un arco al
+  pensar y emite ondas al hablar. El núcleo reacciona al nivel real del micrófono y de
+  la voz de NEO. Se dibuja con numpy + Pillow (~4 ms por frame) y deja de dibujar si la
+  ventana está oculta: en la bandeja no gasta CPU.
+- **Overlay tipo isla.** "Neo, muestra el overlay" pone una cápsula arriba de la pantalla:
+  un punto en reposo que se estira con el estado y la última frase mientras NEO trabaja.
+  Se arrastra; doble clic abre la ventana.
+- **Entrada escrita.** Todo lo que puedes decir lo puedes escribir. Las acciones de alto
+  riesgo siguen exigiendo "confirmo" hablado (un sí escrito nunca apaga la PC).
+- **Una sola fuente de verdad.** Colores, fuentes y paletas por estado viven en
+  `neo/ui/theme.py`; el logo, `neo.ico`, el banner y el GIF salen de
+  `tools/make_assets.py` con el mismo renderer que usa la app.
+
 ## Seguridad
 
 Cada acción tiene un nivel de riesgo (fuente única en `neo/safety.py`):
@@ -91,7 +116,8 @@ neo/
 ├── brain/            llm (Ollama/Groq) · agent (planes) · intents (reglas) · persona · tools
 ├── memory/           facts · conversation · learning · reminders (SQLite)
 ├── system/           pc_control · app_launcher · vision · web
-└── ui/               window · tray · orb · overlay · theme
+└── ui/               window · tray · orb (movimiento) · render (píxeles) · overlay · theme
+tools/make_assets.py  logo, neo.ico, banner y GIF con el mismo renderer de la app
 tests/                suite unittest, corre en cualquier SO (fakes de Ollama, Piper y audio)
 ```
 
@@ -123,6 +149,12 @@ Copy-Item .env.example .env
 .\.venv\Scripts\python.exe main.py            # o: python -m neo
 .\.venv\Scripts\python.exe main.py --hidden   # arranca en la bandeja
 .\.venv\Scripts\python.exe -m neo.selftest    # revisa Ollama, Piper y el ruteo sin micrófono
+```
+
+Ejecutable propio en `dist\NEO\NEO.exe` (assets, PyInstaller y carpetas de datos en un paso):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1          # -Clean para reconstruir todo
 ```
 
 Arranque con Windows:
@@ -198,6 +230,8 @@ animación del orbe. Corren en Linux en CI.
 - [x] Memoria, aprendizaje, personalidad en datos, visión, proactividad, internet
 - [x] Seguridad: niveles, confirmación estricta, huella de voz, auditoría, pánico
 - [x] Respuestas en streaming, Piper persistente, métricas de latencia por turno
+- [x] Rediseño visual: orbe reactivo, overlay tipo isla, entrada escrita, icono de bandeja por estado
+- [x] Build en un paso (`build.ps1`)
 - [ ] Video demo de 60 segundos
 - [ ] Cliente MCP para que el agente use herramientas externas (calendario, Spotify)
 - [ ] Modelo de wake word dedicado para liberar la GPU de Whisper siempre activo

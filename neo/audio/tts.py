@@ -28,6 +28,7 @@ from pathlib import Path
 import numpy as np
 
 from neo import config
+from neo.audio import levels
 from neo.text import split_sentences
 
 log = logging.getLogger("neo.tts")
@@ -271,7 +272,9 @@ class Speaker:
                         with self._cv:
                             if self.first_audio_at is None and gen == self._gen:
                                 self.first_audio_at = time.perf_counter()
-                    stream.write(pcm[i:i + _BLOCK])
+                    block = pcm[i:i + _BLOCK]
+                    levels.set_out(block)
+                    stream.write(block)
                 else:
                     if self._play_q.empty():
                         stream.stop()  # espera a que el buffer termine de sonar

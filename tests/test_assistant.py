@@ -163,6 +163,32 @@ class TestConfirmation(AssistantTestCase):
         self.assertIn("Cancelado", self.spoken()[-1])
 
 
+class TestTypedInput(AssistantTestCase):
+    def test_texto_no_necesita_wake_word(self) -> None:
+        with patch.object(pc_control, "set_volume", return_value="Volumen al 62 por ciento."):
+            self.a.handle_text("sube el volumen")
+        self.assertEqual(self.kinds("user"), ["sube el volumen"])
+        self.assertEqual(self.spoken(), ["Volumen al 62 por ciento."])
+
+    def test_texto_quita_la_wake_word(self) -> None:
+        with patch.object(pc_control, "set_volume", return_value="ok"):
+            self.a.handle_text("Neo, sube el volumen")
+        self.assertEqual(self.kinds("user"), ["sube el volumen"])
+
+    def test_high_no_se_confirma_por_texto(self) -> None:
+        with patch.object(pc_control, "shutdown_pc") as off, \
+             patch.object(assistant.voiceid, "is_owner", return_value=True):
+            self.a.handle_text("apaga la computadora")
+            self.a.handle_text("confirmo")
+            off.assert_not_called()
+        self.assertIn("solo por voz", self.spoken()[-1])
+
+    def test_turno_emite_latencia(self) -> None:
+        with patch.object(pc_control, "set_volume", return_value="ok"):
+            self.say("Neo, sube el volumen")
+        self.assertTrue(self.kinds("latency"))
+
+
 class TestAgent(AssistantTestCase):
     def test_plan_compuesto_se_confirma_y_ejecuta(self) -> None:
         calls = [{"name": "open_app", "args": {"name": "spotify"}},

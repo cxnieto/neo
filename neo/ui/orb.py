@@ -1,8 +1,8 @@
 """Orbe de estado de NEO: indicador autoanimado y aislado.
 
 `appearance(state, t)` es una función **pura** (sin Tk): mapea un estado y un tiempo
-en segundos a los parámetros de dibujo. La clase `Orb` la usa para animar un Canvas a
-~60 fps. Importa tkinter de forma diferida, así `appearance()` se prueba sin pantalla.
+en segundos a qué hace el orbe (respira, gira, emite ondas). `neo.ui.render` decide
+cómo se ve. Tk y Pillow se importan de forma diferida: todo se prueba sin pantalla.
 """
 from __future__ import annotations
 
@@ -12,11 +12,10 @@ from dataclasses import dataclass, field
 from neo.ui import theme
 
 # Tamaño del lienzo y geometría del orbe (en píxeles).
-SIZE = 140
-CENTER = SIZE / 2
-MAX_R = SIZE / 2 - 10  # radio exterior con margen
-FPS_MS = 16            # ~60 fps (antes 30): movimiento más fluido
-_EASE = 0.25           # suavizado por frame del núcleo: las transiciones de estado no "saltan"
+SIZE = 220
+FPS_MS = 33            # ~30 fps: fluido y barato para una app en segundo plano
+_EASE = 0.2            # suavizado por frame del núcleo: las transiciones no "saltan"
+_FADE_S = 0.35         # fundido entre estados
 
 
 @dataclass(frozen=True)
@@ -80,93 +79,77 @@ def appearance(state: str, t: float) -> Appearance:
     return Appearance(color, core=0.35 + 0.25 * blink)
 
 
-def _blend(color: str, bg: str, alpha: float) -> str:
-    """Mezcla `color` sobre `bg` según `alpha` (simula opacidad: Canvas no la soporta)."""
-    alpha = max(0.0, min(1.0, alpha))
-    cr, cg, cb = int(color[1:3], 16), int(color[3:5], 16), int(color[5:7], 16)
-    br, bg_, bb = int(bg[1:3], 16), int(bg[3:5], 16), int(bg[5:7], 16)
-    r = round(cr * alpha + br * (1 - alpha))
-    g = round(cg * alpha + bg_ * (1 - alpha))
-    b = round(cb * alpha + bb * (1 - alpha))
-    return f"#{r:02x}{g:02x}{b:02x}"
-
-
 class Orb:
-    """Posee un Canvas y se anima solo con `after`. Corre 100% en el hilo de Tk.
+    """Orbe animado en un Canvas de Tk. Corre 100% en el hilo de Tk.
 
-    Reutiliza un pool fijo de items del Canvas (3 anillos + 1 arco + 1 núcleo) y solo
-    actualiza sus coords/colores por frame. Evita el ``delete('all')`` + recrear que
-    causaba parpadeo, y aplica easing al núcleo para que los cambios de estado no salten.
+    Cada frame: ``appearance()`` (qué hacer) → ``OrbRenderer`` (cómo se ve) → un único
+    PhotoImage que se actualiza in situ. Los cambios de estado hacen fundido cruzado y
+    el núcleo sigue al nivel de audio en vivo. Si la ventana no se ve, no renderiza.
     """
 
-    _N_RINGS = 3
-
-    def __init__(self, master) -> None:
+    def __init__(self, master, size: int = SIZE, bg: str = theme.BG, hud: bool = True) -> None:
         import time
         import tkinter as tk
 
+        from PIL import ImageTk
+
+        from neo.audio import levels
+        from neo.ui.render import OrbRenderer
+
         self._time = time.monotonic
-        self.canvas = tk.Canvas(
-            master, width=SIZE, height=SIZE, bg=theme.BG,
-            highlightthickness=0, borderwidth=0,
-        )
-        self._state = "starting"
-        self._t0 = self._time()
-        self._core_r = appearance("starting", 0.0).core  # radio suavizado persistente
-
-        # Pool de items reutilizables (ocultos hasta que se usan).
-        self._ring_items = [
-            self.canvas.create_oval(0, 0, 0, 0, outline=theme.BG, width=2, state="hidden")
-            for _ in range(self._N_RINGS)
-        ]
-        self._arc_item = self.canvas.create_arc(
-            0, 0, 0, 0, style="arc", outline=theme.BG, width=4, state="hidden"
-        )
-        self._core_item = self.canvas.create_oval(0, 0, 0, 0, fill=theme.BG, outline="")
-
+        self._levels = levels
+        self.size = size
+        self.renderer = OrbRenderer(size, bg=bg, hud=hud)
+        self.canvas = tk.Canvas(master, width=size, height=size, bg=bg,
+                                highlightthickness=0, borderwidth=0)
+        self._state = self._prev = "starting"
+        self._t0 = self._changed = self._time()
+        self._core_r = appearance("starting", 0.0).core
+        self._level = 0.0
+        self._photo = ImageTk.PhotoImage(self.renderer.frame("starting", 0.0, self._core_r))
+        self.canvas.create_image(size // 2, size // 2, image=self._photo)
         self.canvas.after(FPS_MS, self._tick)
 
+    @property
+    def state(self) -> str:
+        return self._state
+
     def set_state(self, name: str) -> None:
-        """Cambia el estado y reinicia la fase de la animación."""
+        """Cambia el estado; la animación hace fundido desde el anterior."""
         if name not in theme.STATE_COLORS:
             name = theme.DEFAULT_STATE
-        self._state = name
+        if name == self._state:
+            return
+        self._prev, self._state = self._state, name
+        self._changed = self._time()
         self._t0 = self._time()
 
     def _tick(self) -> None:
-        self._draw()
+        try:
+            if self.canvas.winfo_viewable():
+                self._draw()
+        except Exception:  # noqa: BLE001  (la ventana se cerró a mitad de frame)
+            return
         self.canvas.after(FPS_MS, self._tick)
 
     def _draw(self) -> None:
-        t = self._time() - self._t0
+        now = self._time()
+        t = now - self._t0
         a = appearance(self._state, t)
-        c = self.canvas
-
-        # Anillos: mayores al fondo. Se actualizan in situ; los sobrantes se ocultan.
-        rings = sorted(a.rings, key=lambda r: r.radius, reverse=True)
-        for i, item in enumerate(self._ring_items):
-            if i < len(rings) and rings[i].radius > 0:
-                r = rings[i].radius * MAX_R
-                color = _blend(a.color, theme.BG, rings[i].alpha)
-                c.coords(item, CENTER - r, CENTER - r, CENTER + r, CENTER + r)
-                c.itemconfigure(item, outline=color, state="normal")
-            else:
-                c.itemconfigure(item, state="hidden")
-
-        # Arco giratorio (procesando).
-        if a.arc is not None:
-            ar = MAX_R * 0.82
-            c.coords(self._arc_item, CENTER - ar, CENTER - ar, CENTER + ar, CENTER + ar)
-            c.itemconfigure(self._arc_item, start=a.arc, extent=a.arc_extent,
-                            outline=a.color, state="normal")
-        else:
-            c.itemconfigure(self._arc_item, state="hidden")
-
-        # Núcleo con easing: se acerca al radio objetivo cada frame en vez de saltar.
         self._core_r += (a.core - self._core_r) * _EASE
-        cr = self._core_r * MAX_R * 0.6
-        if cr > 0:
-            c.coords(self._core_item, CENTER - cr, CENTER - cr, CENTER + cr, CENTER + cr)
-            c.itemconfigure(self._core_item, fill=a.color, state="normal")
-        else:
-            c.itemconfigure(self._core_item, state="hidden")
+        target = self._levels.current() if self._state in ("listening", "speaking") else 0.0
+        self._level += (target - self._level) * (0.5 if target > self._level else 0.15)
+
+        kw = dict(arc=a.arc, arc_extent=a.arc_extent, rings=a.rings)
+        r = self.renderer
+        light = r.light(self._state, now, self._core_r, self._level, **kw)
+        fade = (now - self._changed) / _FADE_S
+        if fade < 1.0:
+            p = appearance(self._prev, t)
+            old = r.light(self._prev, now, self._core_r, self._level, arc=p.arc,
+                          arc_extent=p.arc_extent, rings=p.rings)
+            light = old + (light - old) * fade
+        rgb = r.compose(light)
+        from PIL import Image
+
+        self._photo.paste(Image.fromarray((rgb * 255 + 0.5).astype("uint8"), "RGB"))

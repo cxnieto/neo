@@ -8,6 +8,7 @@ import numpy as np
 import webrtcvad
 
 from neo import config
+from neo.audio import levels
 
 
 class Listener:
@@ -73,6 +74,7 @@ class Listener:
         frame = indata[:, 0].copy()
         if len(frame) != self.frame_len:
             return
+        levels.set_mic(frame)
 
         is_speech = self.vad.is_speech(frame.tobytes(), self.sample_rate)
 
