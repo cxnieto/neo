@@ -5,8 +5,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import config
-import learning
+from neo import config
+from neo.memory import learning
 
 _PLAN = [
     {"name": "open_app", "args": {"name": "spotify"}},
@@ -71,7 +71,9 @@ class TestAliases(unittest.TestCase):
 
 class TestIntentsAlias(unittest.TestCase):
     def setUp(self) -> None:
-        import intents  # importa pc_control/learning; aquí ya está todo cableado
+        from neo.brain import (
+            intents,  # importa pc_control/learning; aquí ya está todo cableado
+        )
         self.intents = intents
         tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         tmp.close()
@@ -99,7 +101,7 @@ class TestIntentsAlias(unittest.TestCase):
 
 class TestAppLauncherUsaAlias(unittest.TestCase):
     def test_open_app_resuelve_alias_primero(self) -> None:
-        import app_launcher
+        from neo.system import app_launcher
 
         opened = []
         orig_resolve = learning.resolve_alias

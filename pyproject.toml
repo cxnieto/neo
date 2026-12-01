@@ -1,0 +1,29 @@
+[project]
+name = "neo"
+version = "1.1.0"
+description = "Local Spanish voice assistant for Windows: Whisper + Ollama + Piper"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Christian Xavier Nieto" }]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+# B008: los lambdas de intents enlazan valores como argumento por defecto a propósito.
+ignore = ["B008"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["neo"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff.lint.per-file-ignores]
+# Los tests y el selftest ajustan sys.path / variables de entorno antes de importar.
+"tests/*" = ["E402"]
+"neo/selftest.py" = ["E402"]
+"neo/brain/tools.py" = ["E501"]  # descripciones del esquema de herramientas

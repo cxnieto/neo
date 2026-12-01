@@ -21,7 +21,7 @@ for _cuda_pkg in ('nvidia.cublas', 'nvidia.cudnn', 'nvidia.cuda_nvrtc'):
 
 
 a = Analysis(
-    ['neo.py'],
+    ['main.py'],
     pathex=[],
     binaries=binaries,
     datas=datas,

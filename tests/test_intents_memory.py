@@ -5,9 +5,9 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import config
-import intents
-import memory
+from neo import config
+from neo.brain import intents
+from neo.memory import facts as memory
 
 
 class TestIntentsMemory(unittest.TestCase):

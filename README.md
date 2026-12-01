@@ -1,172 +1,228 @@
-# NEO — Asistente de IA por voz, 100% local
+<p align="center"><img src="img/banner.png" alt="NEO — local voice assistant for Windows" width="100%"></p>
+
+# NEO — a local voice assistant for Windows
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![Cerebro](https://img.shields.io/badge/Cerebro-Ollama%20local-000000)
+![LLM](https://img.shields.io/badge/LLM-Ollama%20local-000000)
 ![STT](https://img.shields.io/badge/STT-faster--whisper%20(GPU)-76B900?logo=nvidia&logoColor=white)
-![Voz](https://img.shields.io/badge/TTS-Piper%20offline-5E81AC)
+![TTS](https://img.shields.io/badge/TTS-Piper%20offline-5E81AC)
+![CI](https://github.com/cxnieto/neo/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-NEO es un asistente de voz que corre **enteramente en tu PC, sin nubes ni APIs**:
-escucha de forma continua, reconoce cuándo le hablan ("Neo, ..."), transcribe,
-piensa con un LLM local y **responde en voz alta**. Controla la PC, recuerda, ve la
-pantalla y vive en la bandeja del sistema con un HUD opcional.
+NEO runs **entirely on your PC, no cloud and no API keys required**. It listens
+continuously, wakes up on "Neo, …", transcribes with Whisper, thinks with a local LLM
+and **answers out loud while it is still thinking**. It controls the PC, remembers
+facts about you, reads the screen and lives in the system tray with an optional HUD.
 
-> Proyecto personal de **Christian Xavier Nieto** ([@cxnieto](https://github.com/cxnieto)).
+> Personal project by **Christian Xavier Nieto** ([@cxnieto](https://github.com/cxnieto)).
+> Versión en español: [README.es.md](README.es.md).
 
 <p align="center">
-  <img src="img/neo-img.jpg" alt="NEO — orbe de estados y HUD (tema Dracula)" width="600">
-  <br><em>HUD de NEO: orbe de estados y consola, tema Dracula.</em>
+  <img src="img/neo-ui.png" alt="NEO main window: live orb, status, telemetry and conversation" width="760">
 </p>
 
-## Flujo
+<p align="center">
+  <img src="img/neo-states.gif" alt="The orb's states: idle, listening, thinking, speaking, awaiting a yes/no" width="200">
+</p>
+
+## How it works
+
+```mermaid
+flowchart LR
+    mic([Microphone]) --> vad[VAD<br/>webrtcvad]
+    vad --> stt[STT<br/>faster-whisper · GPU]
+    stt --> wake{"Wake word<br/>'Neo'?"}
+    wake -- no --> drop([ignored])
+    wake -- yes --> router{Simple command?}
+    router -- yes --> regex[Intents<br/>regex · ~0 ms]
+    router -- "no / compound" --> llm[LLM<br/>Ollama qwen2.5 · warm]
+    llm -- tool calls --> plan[Plan + spoken<br/>confirmation]
+    llm -- conversation --> split[Sentence splitter<br/>streaming]
+    regex --> safety[Safety tiers<br/>LOW · CONFIRM · HIGH]
+    plan --> safety
+    safety --> pc[PC control<br/>apps · volume · media · system]
+    split --> tts[Piper TTS<br/>persistent process]
+    pc --> tts
+    tts --> spk([Speakers])
+    spk -. "barge-in" .-> vad
+```
+
+**Hybrid by design.** Simple commands ("Neo, turn the volume up") are matched by
+deterministic rules and run instantly, without touching the LLM. Only compound or
+open-ended requests go to the agent, which proposes a plan, reads it back and waits
+for a spoken "yes" before doing anything.
+
+**Streaming voice.** The LLM reply is split into sentences as tokens arrive. Sentence 1
+is spoken while sentence 2 is still being generated and synthesized, so you hear the
+first words after the first sentence instead of after the whole answer. Piper runs as a
+single long-lived process, so the voice model loads once.
+
+## Features
+
+| Area | What NEO does |
+|---|---|
+| Voice loop | Continuous listening (VAD), wake word, barge-in (say "Neo" to interrupt) |
+| Brain | Local Ollama model kept warm in VRAM, bounded context, optional Groq fallback |
+| PC control | Open/close apps (Start Menu index), volume, media keys, dictation, URLs, file search, lock/sleep/restart/shutdown |
+| Agent | Multi-step plans from one sentence, confirmed by voice, learned from approved examples |
+| Memory | Long-term facts, conversation history across sessions, aliases ("when I say the browser, open Brave") |
+| Vision | "What's on my screen?" with a local VLM (moondream), on-demand screen watching |
+| Proactive | Low battery and reminders without the wake word |
+| Web | Weather (Open-Meteo) and quick answers (DuckDuckGo), no API keys |
+| Safety | Risk tiers, strict "confirmo" for HIGH actions, voiceprint check, panic stop, audit log |
+| UI | Live orb that reacts to your voice and NEO's, typed input, tray icon that changes with the state, "island" overlay with live captions |
+
+## Design
+
+The interface is built to read at a glance from across the desk:
+
+- **The orb is the status.** An iridescent core (three color currents mixing, Siri-style)
+  inside a JARVIS-style HUD ring. Each state has its own palette and motion: it breathes
+  at rest, follows your voice while listening, spins a comet arc while thinking and
+  emits waves while speaking. The core reacts to the real audio level of the mic and of
+  NEO's voice. Rendered with numpy + Pillow (~4 ms per frame); it stops drawing when the
+  window is hidden, so the tray app costs nothing in the background.
+- **Island overlay.** "Neo, show the overlay" puts a capsule at the top of the screen:
+  a dot at rest that expands with the state and the last sentence while NEO works.
+  Drag it anywhere; double-click opens the main window.
+- **Typed input.** Everything you can say you can also type. HIGH-risk actions still
+  require a spoken "confirmo" (a typed yes never shuts the PC down).
+- **One source of truth.** Colors, fonts and per-state palettes live in `neo/ui/theme.py`;
+  the logo, `neo.ico`, the banner and the GIF above are generated by
+  `tools/make_assets.py` from the same renderer the app uses.
+
+## Safety model
+
+Every action has a risk tier (single source of truth in `neo/safety.py`):
+
+- **LOW** (volume, open app, media, screenshot): runs immediately.
+- **CONFIRM** (close app, type text, lock, sleep): asks for a "yes".
+- **HIGH** (shutdown, restart): requires the word **"confirmo"** and, if a voiceprint is
+  enrolled, Mr. C's voice. A plan with any HIGH step inherits the requirement.
+- **Panic stop:** "Neo, detente" cancels anything pending.
+- **Audit:** every executed action goes to `audit.log`; dictated text is redacted.
+
+## Project layout
 
 ```
-micrófono → VAD (escucha activa) → wake word "Neo" → STT (Whisper) → cerebro (Ollama local) → herramientas / TTS → altavoces
+neo/
+├── app.py            composition root: Assistant + window + tray
+├── assistant.py      voice pipeline and decision flow (no GUI, unit-tested)
+├── config.py         settings from .env
+├── metrics.py        per-turn latency → neo.log + latency.csv
+├── safety.py         risk tiers, confirmation words, audit log
+├── proactive.py      background monitors (battery, reminders, screen watch)
+├── text.py           normalization, Spanish lists, sentence splitter
+├── audio/            listener (VAD) · stt (Whisper) · tts (Piper pipeline) · voiceid
+├── brain/            llm (Ollama/Groq) · agent (plans) · intents (rules) · persona · tools
+├── memory/           facts · conversation · learning · reminders (SQLite)
+├── system/           pc_control · app_launcher · vision · web
+└── ui/               window · tray · orb (motion) · render (pixels) · overlay · theme
+tools/make_assets.py  logo, neo.ico, banner and GIF from the app's own renderer
+tests/                unittest suite, runs on any OS (fakes for Ollama, Piper and audio)
 ```
 
-## Stack
+User data (`.env`, `piper/`, `voices/`, `*.db`, logs, `personality.json`) stays at the
+project root, outside the package.
 
-- **Escucha / VAD:** `sounddevice` + `webrtcvad` — detecta turnos de voz con preroll y cierre por silencio.
-- **STT:** `faster-whisper` (local, GPU NVIDIA con fallback automático a CPU).
-- **Cerebro:** **Ollama local** (`qwen2.5:7b-instruct`, sin API). En modo híbrido solo conversa; respaldo opcional a Groq.
-- **Órdenes (híbrido):** `intents.py` reconoce comandos simples de forma determinista (sin LLM) y los ejecuta al instante; lo compuesto o por objetivo lo arma el **agente** (`agent.py`), que propone un plan, lo confirma por voz y lo ejecuta.
-- **Memoria (`memory.py`):** hechos de largo plazo sobre Mr. C en SQLite local; se inyectan en el cerebro. "Neo, recuerda que…", "olvida…", "¿qué recuerdas de mí?".
-- **Personalidad (`persona.py` + `personality.json`):** tono, trato y estilo editables a mano, sin tocar código.
-- **Control de la PC:** abrir/cerrar apps (vía accesos directos del menú Inicio), volumen, multimedia, dictar texto, abrir páginas web, mostrar el escritorio, buscar archivos y, con confirmación verbal, bloquear/suspender/reiniciar/apagar.
-- **Proactividad (`proactive.py`):** NEO habla por iniciativa propia ante eventos locales (batería baja, recordatorios vencidos) sin esperar el wake word.
-- **Memoria conversacional (`conversation.py`):** recupera el hilo de la última sesión al arrancar; la charla no empieza en blanco cada vez.
-- **Internet (`web.py`):** clima (Open-Meteo) y búsqueda rápida (DuckDuckGo), sin API key. Solo se usa al pedirlo; el resto sigue offline.
-- **Identificación de voz (`voiceid.py`):** voiceprint local (`resemblyzer`); las acciones de alto riesgo exigen que la voz sea la de Mr. C.
-- **TTS:** **Piper** — voz neural **100% local y offline** (`es_MX-ald-medium`); respaldo opcional a `edge-tts`. Interrumpible en caliente (barge-in) diciendo la wake word.
-- **Interfaz:** HUD en Tkinter + icono de bandeja (`pystray`) + **overlay flotante** opcional (orbe always-on-top).
+## Requirements
 
-## Requisitos locales
+- Windows 10/11, Python 3.12, an NVIDIA GPU is recommended (CPU works, slower).
+- [Ollama](https://ollama.com) with the model: `ollama pull qwen2.5:7b-instruct`
+- Optional vision model: `ollama pull moondream`
+- **Piper**: `piper\piper.exe` and the voice `voices\es_MX-ald-medium.onnx` (+ `.onnx.json`)
+  from the Piper releases and `rhasspy/piper-voices` on Hugging Face.
 
-- [Ollama](https://ollama.com) instalado (arranca solo al iniciar sesión) con el modelo descargado:
-  ```powershell
-  ollama pull qwen2.5:7b-instruct
-  ```
-- **Piper** (voz local): binario en `piper\piper.exe` y voz en `voices\es_MX-ald-medium.onnx`
-  (+ su `.onnx.json`). Se descargan de las releases de Piper y de `rhasspy/piper-voices` en HuggingFace.
-
-## Instalación
+## Install
 
 ```powershell
 git clone https://github.com/cxnieto/neo.git
-cd neo
-py -3.12 -m venv .venv                 # Python 3.12
+Set-Location neo
+py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt        # las 2 líneas nvidia-*-cu12 son solo para GPU; omítelas en CPU
-Copy-Item .env.example .env            # ajusta lo que necesites
+pip install -r requirements.txt   # the two nvidia-*-cu12 lines are only for GPU
+Copy-Item .env.example .env
 ```
 
-Coloca el binario de Piper en `piper\piper.exe` y la voz en `voices\` (ver Requisitos),
-y deja Ollama corriendo con el modelo descargado. Luego salta a [Ejecutar](#ejecutar).
+## Run
 
-## Configuración
+```powershell
+.\.venv\Scripts\python.exe main.py            # or: python -m neo
+.\.venv\Scripts\python.exe main.py --hidden   # start in the tray
+.\.venv\Scripts\python.exe -m neo.selftest    # check Ollama, Piper and routing without a mic
+```
 
-1. Copia `.env.example` a `.env`.
-2. El cerebro es local por defecto; no necesitas clave para usarlo. Solo pega `GROQ_API_KEY` si quieres el respaldo en la nube.
-3. (Opcional) Ajusta modelo, voz, palabras de activación y sensibilidad del VAD en `.env`.
+Build a standalone `dist\NEO\NEO.exe` (assets, PyInstaller and data folders in one step):
 
-Variables principales:
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1          # add -Clean for a full rebuild
+```
 
-| Variable | Por defecto | Qué hace |
+Start with Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install_autostart.ps1            # install
+powershell -ExecutionPolicy Bypass -File .\install_autostart.ps1 -Uninstall # remove
+```
+
+## Latency
+
+Each turn logs how long every stage took, measured from the end of your sentence:
+
+| Field | Meaning |
+|---|---|
+| `stt_ms` | Whisper transcription |
+| `llm_first_ms` | first sentence (or command result) ready |
+| `first_audio_ms` | first sound out of the speakers: the latency you perceive |
+| `total_ms` | NEO finished talking |
+
+```powershell
+.\.venv\Scripts\python.exe -m neo.metrics    # p50 / p90 per route (regex, agent, chat)
+```
+
+## Key settings
+
+| Variable | Default | Purpose |
 |---|---|---|
-| `BRAIN_BACKEND` | `ollama` | `ollama` (local), `groq` (nube) o `auto` |
-| `OLLAMA_MODEL` | `qwen2.5:7b-instruct` | Modelo local del cerebro |
-| `BRAIN_FALLBACK_GROQ` | `1` | Caer a Groq si Ollama no responde |
-| `PC_CONTROL_ENABLED` | `1` | Habilita el control de la PC |
-| `WHISPER_MODEL` | `small` | `tiny`/`base`/`small`/`medium`/`large-v3` |
-| `WHISPER_DEVICE` | `auto` | `auto`/`cuda`/`cpu` |
-| `WAKE_WORDS` | `neo,neón,leo` | Palabras que activan a NEO |
-| `FOLLOWUP_SECONDS` | `12` | Ventana para seguir hablando sin repetir el wake word |
-| `TTS_ENGINE` | `piper` | Motor de voz: `piper` (local/offline) o `edge` (nube) |
-| `PIPER_VOICE` | `es_MX-ald-medium` | Voz de Piper (cuando `TTS_ENGINE=piper`) |
-| `TTS_VOICE` | `es-MX-JorgeNeural` | Voz de edge-tts (solo si `TTS_ENGINE=edge`) |
-| `AGENT_ENABLED` | `1` | Modo agente (plan confirmado); `0` = clásico (regex + conversación) |
-| `MEMORY_ENABLED` | `1` | Memoria persistente de hechos |
-| `PERSONALITY_FILE` | `personality.json` | Archivo de personalidad (tono, trato, estilo) |
+| `OLLAMA_MODEL` | `qwen2.5:7b-instruct` | Local LLM |
+| `OLLAMA_KEEP_ALIVE` | `-1` | Keep the model in VRAM (`-1` = forever, `10m` = 10 minutes) |
+| `OLLAMA_NUM_CTX` | `8192` | Context window sent on every call |
+| `HISTORY_TURNS` | `12` | Turns kept in RAM (older ones stay in `conversation.db`) |
+| `STREAM_TTS` | `1` | Speak sentence by sentence while the LLM generates |
+| `WHISPER_MODEL` | `small` | Try `large-v3-turbo` for better Spanish if VRAM allows |
+| `WHISPER_HOTWORDS` | `Neo` | Bias transcription towards the wake word |
+| `AGENT_ENABLED` | `1` | Agent with confirmed plans; `0` = rules + chat only |
+| `BARGEIN_ENABLED` | `1` | Interrupt NEO by saying "Neo" (best with headphones) |
+| `FOLLOWUP_SECONDS` | `0` | Seconds to keep listening without the wake word |
+| `BRAIN_FALLBACK_GROQ` | `1` | Use Groq if Ollama fails and `GROQ_API_KEY` is set |
 
-## Control de la PC
-
-NEO ejecuta acciones cuando se lo pides por voz:
-
-- **Apps:** "Neo, abre Spotify" · "Neo, cierra Chrome"
-- **Web:** "Neo, abre github.com" · "Neo, busca en internet recetas de pan"
-- **Clima:** "Neo, qué clima hace en Panamá"
-- **Archivos / escritorio:** "Neo, busca el archivo informe" · "Neo, muéstrame el escritorio"
-- **Volumen:** "Neo, sube el volumen" · "Neo, silencia"
-- **Multimedia:** "Neo, pausa la música" · "Neo, siguiente canción"
-- **Dictado:** "Neo, escribe: nos vemos mañana"
-- **Recordatorios:** "Neo, recuérdame en 10 minutos sacar la ropa"
-- **Voz / overlay / visión:** "Neo, aprende mi voz" · "Neo, activa el overlay" · "Neo, vigila la pantalla"
-- **Sistema (pide confirmación):** "Neo, apaga la PC" → responde, y tú confirmas o cancelas.
-
-## Seguridad
-
-NEO clasifica cada acción por riesgo (fuente única en `safety.py`) y nunca ejecuta a ciegas:
-
-- **LOW** (volumen, abrir app, multimedia, captura): se ejecuta al instante.
-- **CONFIRM** (cerrar app, dictar texto, bloquear, suspender): pide un "sí".
-- **HIGH** (apagar, reiniciar): exige decir **"confirmo"** — un "sí/ok/dale" casual **no** basta (evita disparos por algo oído de pasada). Un plan del agente que incluya un paso HIGH hereda esa exigencia.
-- **Freno de pánico:** di **"Neo, detente"** (o "para todo", "cancela todo") y NEO aborta lo que esté pendiente y sigue escuchando.
-- **Auditoría:** cada acción ejecutada se registra en `audit.log` (el texto dictado se redacta, nunca se guarda literal).
-
-Flags en `.env`: `SECURITY_AUDIT`, `PANIC_ENABLED`, `AUDIT_LOG`.
-
-## Ejecutar
-
-```powershell
-C:\Proyectos\neo\.venv\Scripts\python.exe C:\Proyectos\neo\neo.py
-```
-
-Con `--hidden` arranca minimizado en la bandeja (usado por el autostart).
-
-## Arranque automático con Windows
-
-```powershell
-C:\Proyectos\neo\.venv\Scripts\python.exe -V  # comprueba el venv
-powershell -ExecutionPolicy Bypass -File C:\Proyectos\neo\install_autostart.ps1            # instalar
-powershell -ExecutionPolicy Bypass -File C:\Proyectos\neo\install_autostart.ps1 -Uninstall # quitar
-```
-
-Crea un acceso directo en la carpeta de Inicio que lanza NEO oculto (`pythonw --hidden`)
-al iniciar sesión.
-
-## Uso
-
-- Di **"Neo, ..."** seguido de lo que quieras. NEO responde hablando.
-- Durante los siguientes segundos puedes seguir hablándole sin repetir "Neo".
-- Desde la bandeja: mostrar/ocultar el HUD, pausar la escucha o salir.
+All options with comments: [`.env.example`](.env.example).
 
 ## Tests
 
-Suite con `unittest` (sin dependencias extra) que cubre intents, memoria, agente,
-conversación, proactividad, recordatorios, identificación de voz, internet y orbe:
-
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest
 ```
+
+The suite covers intents, agent plans, the full assistant turn (routing, confirmation,
+panic, streaming, barge-in), the Ollama client (keep-alive, bounded history, fallback),
+the Piper pipeline (with a fake Piper process), memory, safety and the orb animation.
+It runs on Linux in CI.
 
 ## Roadmap
 
-- [x] Escucha activa con VAD + wake word
-- [x] STT local (faster-whisper, GPU)
-- [x] Cerebro conversacional
-- [x] Voz de salida (TTS)
-- [x] Bandeja + autostart
-- [x] Cerebro **100% local** sin API (Ollama en la propia PC)
-- [x] Control de la PC (apps, volumen, multimedia, dictado, sistema)
-- [x] Memoria persistente (hechos de largo plazo sobre Mr. C, SQLite)
-- [x] Modo agente con plan confirmado (órdenes compuestas / por objetivo)
-- [x] Personalidad en datos (`personality.json`)
-- [x] Aprendizaje (experiencias que funcionaron + alias explícitos)
-- [x] Visión: leer/describir la pantalla (`vision.py`, requiere `ollama pull moondream`)
-- [x] Capa de seguridad (tiers de riesgo, confirmación estricta, auditoría, freno de pánico)
-- [x] Proactividad (batería, recordatorios) — NEO habla por iniciativa propia
-- [x] Memoria conversacional persistente entre sesiones
-- [x] Internet bajo demanda (clima, búsqueda) sin API key
-- [x] Identificación de voz para acciones de alto riesgo (`resemblyzer`)
-- [x] Visión continua on-demand · overlay flotante · barge-in
-- [ ] Planificación multi-paso dependiente · skills por módulos
+- [x] Local voice loop: VAD, wake word, Whisper, Piper
+- [x] Hybrid routing: rules for simple commands, agent with confirmed plans
+- [x] Memory, learning, personality as data, vision, proactivity, web
+- [x] Safety layer: tiers, strict confirmation, voiceprint, audit, panic stop
+- [x] Streaming replies, persistent Piper, per-turn latency metrics
+- [x] Visual redesign: reactive orb, island overlay, typed input, state-aware tray icon
+- [x] One-step build (`build.ps1`)
+- [ ] 60-second demo video
+- [ ] MCP client so the agent can use external tools (calendar, Spotify)
+- [ ] Dedicated wake-word model to free the GPU from always-on Whisper
+
+## License
+
+MIT — see [LICENSE](LICENSE).

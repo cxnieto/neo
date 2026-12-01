@@ -4,8 +4,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import config
-import vision
+from neo import config
+from neo.system import vision
 
 
 class _FakeClient:
@@ -17,7 +17,7 @@ class _FakeClient:
         self.es_text = es_text
         self.raise_exc = raise_exc
 
-    def chat(self, model, messages, options=None):
+    def chat(self, model, messages, options=None, keep_alive=None):
         if self.raise_exc is not None:
             raise self.raise_exc
         content = self.vlm_text if model == config.VISION_MODEL else self.es_text
@@ -54,6 +54,7 @@ class TestVision(unittest.TestCase):
         out = vision.look("¿cuánto es el total?")
         self.assertIn("hoja de cálculo", out)
 
+    @unittest.skipUnless(sys.platform == "win32", "requiere pantalla de Windows")
     def test_captura_real_devuelve_bytes(self) -> None:
         vision.capture = self._orig_capture  # usa la captura real
         data = vision.capture()
@@ -63,7 +64,7 @@ class TestVision(unittest.TestCase):
 
 class TestIntentsVision(unittest.TestCase):
     def setUp(self) -> None:
-        import intents
+        from neo.brain import intents
         self.intents = intents
         config.VISION_ENABLED = True
         vision._CLIENT = _FakeClient()

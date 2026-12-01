@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import persona
+from neo.brain import persona
 
 
 def _write(data) -> str:

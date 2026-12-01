@@ -1,0 +1,59 @@
+"""Arranque de NEO: conecta el Assistant (lógica) con la ventana y la bandeja."""
+from __future__ import annotations
+
+import queue
+import sys
+import threading
+
+import customtkinter as ctk
+
+from neo import config, logsetup
+from neo.assistant import Assistant
+from neo.ui import tray as tray_ui
+from neo.ui.window import MainWindow
+
+
+def main() -> None:
+    logsetup.configure()
+    events: queue.Queue[tuple[str, str]] = queue.Queue()
+    root = ctk.CTk()
+    assistant = Assistant(lambda kind, payload: events.put((kind, payload)))
+
+    tray = None
+    last_state = [""]
+
+    def on_ready() -> None:
+        tray.notify("NEO está activa y escuchando.", "NEO")
+
+    def on_state(state: str) -> None:
+        if tray is not None and state != last_state[0]:
+            last_state[0] = state
+            tray_ui.set_state(tray, state)
+
+    window = MainWindow(root, events, overlay=config.OVERLAY_ENABLED, on_ready=on_ready,
+                        on_submit=assistant.submit_text, on_pause=assistant.toggle_pause,
+                        on_state=on_state)
+
+    def quit_app() -> None:
+        assistant.stop()
+        tray.stop()
+        root.after(0, window.destroy)
+
+    tray = tray_ui.build_tray(
+        on_toggle=lambda: root.after(0, window.toggle),
+        on_pause=assistant.toggle_pause,
+        is_paused=lambda: assistant.paused,
+        on_overlay=lambda: root.after(0, lambda: window.set_overlay(not window.overlay_visible)),
+        overlay_visible=lambda: window.overlay_visible,
+        on_quit=quit_app,
+    )
+    threading.Thread(target=tray.run, name="neo-tray", daemon=True).start()
+    assistant.start()
+
+    if "--hidden" in sys.argv:
+        window.hide()
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()

@@ -5,8 +5,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import config
-import web
+from neo import config
+from neo.system import web
 
 
 class TestWeather(unittest.TestCase):

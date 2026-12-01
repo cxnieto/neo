@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 
 $projectDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $pythonw    = Join-Path $projectDir '.venv\Scripts\pythonw.exe'
-$script     = Join-Path $projectDir 'neo.py'
+$script     = Join-Path $projectDir 'main.py'
 $startup    = [Environment]::GetFolderPath('Startup')
 $shortcut   = Join-Path $startup 'NEO.lnk'
 
@@ -23,7 +23,7 @@ if ($Uninstall) {
 }
 
 if (-not (Test-Path $pythonw)) { throw "No se encontro pythonw.exe en $pythonw" }
-if (-not (Test-Path $script))  { throw "No se encontro neo.py en $script" }
+if (-not (Test-Path $script))  { throw "No se encontro main.py en $script" }
 
 $ws  = New-Object -ComObject WScript.Shell
 $lnk = $ws.CreateShortcut($shortcut)
