@@ -58,7 +58,7 @@ prepara, pero no se dice ni se hace hasta los 600 ms; si sigues hablando, el bor
 
 | Proyecto | Qué hace en NEO |
 |---|---|
-| [intent-router](https://github.com/cxnieto/intent-router) | Reconoce órdenes simples sin LLM. Empieza en modo sombra: solo opina |
+| [intent-router](https://github.com/cxnieto/intent-router) | Reconoce órdenes simples sin LLM. Si no está seguro, deciden las reglas y luego el LLM |
 | [toolgate](https://github.com/cxnieto/toolgate) | Decide si lo que propone el LLM se hace, pide tu sí o se niega |
 | [durable-agent](https://github.com/cxnieto/durable-agent) | Los trabajos largos siguen tras una caída o un apagado, sin repetir pasos |
 | [study-tutor](https://github.com/cxnieto/study-tutor) + [cited-rag](https://github.com/cxnieto/cited-rag) | Leen tus PDF, Word y PowerPoint; responden con la página, o dicen que no está |
@@ -173,15 +173,18 @@ sonido. No se publica ninguna cifra hasta que salga de una PC real con una voz r
 ```
 
 **Entender órdenes** (`python evals/routing.py`, 2026-12-24, 192 frases escritas por un LLM, no de uso real, y que no
-se usan para entrenar): solo con reglas, 68 aciertos, 11 acciones equivocadas y 148 que pasan al LLM (35 de ellas
-debían pasar). El router entrenado aún no se ha medido aquí.
+se usan para entrenar): solo con reglas, 71 aciertos y 5 acciones equivocadas; **reglas + router, 110 aciertos y 3
+equivocadas**. evalgate lo da por mejor: +20.3 puntos, intervalo del 95% de +14.6 a +26.0. La forma de combinarlos se
+eligió mirando estas mismas frases, así que con frases nuevas espera menos.
 
 **Qué cuenta como acierto.** Que una acción no falle no prueba que era la que pediste. El panel separa las dos cosas:
 cómo terminó es automático; si acertó es solo lo que marcas con ✓ o ✗.
 
 ## Límites
 
-- Probado con sustitutos y audio sintético. Falta medir Whisper, qwen2.5 y Piper juntos en una PC real.
+- Falta medir Whisper, qwen2.5 y Piper juntos en una PC real. El 2026-12-24 las 60 frases del banco pasaron con voces
+  sintéticas por Whisper small (ONNX, en CPU), sin LLM ni router: 43 y 44 aciertos con dos voces, ninguna frase cortada.
+  Con una tercera, Whisper casi nunca escribió "Neo" y solo llegaron 12, antes de aceptar también `meo` y `nio`.
 - Las preguntas sobre tus archivos pueden pasar de un segundo: cada frase se comprueba antes de decirla.
 - `class-scribe` se salta entregas; nada llega al calendario sin tu sí.
 - El calendario es un archivo `.ics`, no una conexión en vivo.
@@ -202,7 +205,7 @@ cómo terminó es automático; si acertó es solo lo que marcas con ✓ o ✗.
 | `BARGEIN_ENABLED` | `1` | Interrumpir a NEO diciendo "Neo" (mejor con audífonos) |
 | `FOLLOWUP_SECONDS` | `0` | Segundos para seguir hablando sin repetir "Neo" |
 | `EARLY_SILENCE_MS` / `SILENCE_MS` | `300` / `600` | Cuándo empieza a decidir y cuándo da tu turno por cerrado |
-| `ROUTER_MODE` | `shadow` | `off`, `shadow` (solo opina) u `on` |
+| `ROUTER_MODE` | `on` | `off`, `shadow` (solo opina) u `on`. Sin router entrenado usa las reglas |
 | `CLOUD_ENABLED` | `0` | Preguntar a la nube si Ollama falla, hasta `CLOUD_DAILY_USD` al día |
 
 Todas las opciones comentadas: [`.env.example`](.env.example).

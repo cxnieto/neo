@@ -2,12 +2,12 @@
 
 ## State (2026-12-24, v2.0.0b1, branch v2)
 Los 8 hitos de NEO 2.0 están en código. Probado con sustitutos, y el .exe y el instalador bajo Wine.
-Nada se ha medido en la PC real: ni latencia, ni router entrenado, ni respuestas con PDF.
+Router medido en GitHub Actions (110/192 contra 71/192). En la PC real no se ha medido nada: ni latencia ni PDF.
 
 ## Next (en la PC de Mr. C)
 1. `python -m neo --setup --console`, luego `python -m neo.selftest`.
 2. `python -m neo.bench record` y `run`: primera línea base de latencia.
-3. `python evals/routing.py --router --own`: si gana, ROUTER_MODE=on.
+3. `python evals/routing.py --router --own`: el router ya está en `on`; si pierde con tu voz, ROUTER_MODE=shadow.
 4. Volver a tomar img/neo-ui.png y capturar el panel con datos reales.
 
 ## Context

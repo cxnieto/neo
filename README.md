@@ -58,7 +58,7 @@ Anything else is prepared but not said or done until 600 ms; if you keep talking
 
 | Project | What it does in NEO |
 |---|---|
-| [intent-router](https://github.com/cxnieto/intent-router) | Recognizes simple orders without an LLM. Starts in shadow mode: it only gives its opinion |
+| [intent-router](https://github.com/cxnieto/intent-router) | Recognizes simple orders without an LLM. If it is not sure, the rules decide, and then the LLM |
 | [toolgate](https://github.com/cxnieto/toolgate) | Decides if something the LLM proposed runs, needs your yes, or is denied |
 | [durable-agent](https://github.com/cxnieto/durable-agent) | Long jobs continue after a crash or a shutdown, without repeating steps |
 | [study-tutor](https://github.com/cxnieto/study-tutor) + [cited-rag](https://github.com/cxnieto/cited-rag) | Read your PDF, Word and PowerPoint files; answer with the page, or say it is not there |
@@ -184,10 +184,15 @@ from real use, and none of them is used for training.
 
 | | Right | Wrong action | Left to the LLM |
 |---|---:|---:|---:|
-| Rules alone | 68 | 11 | 148 |
+| NEO 2.0 before this router | 68 | 11 | 148 |
+| Rules, after fixing what this test and synthetic voices showed | 71 | 5 | 151 |
+| **Rules + router** | **110** | **3** | **114** |
 
-"Left to the LLM" includes 35 phrases that belong there. The trained router has not been measured here yet:
-`python evals/routing.py --router --own` compares it with the rules on your own phrases.
+"Left to the LLM" includes the phrases that belong there. evalgate calls rules + router "better" than rules alone:
++20.3 points, 95% interval +14.6 to +26.0. The router was trained on GitHub Actions
+([results](https://github.com/cxnieto/intent-router/tree/neo-eval/evals/neo)) and its decisions are recorded in
+`evals/router_decisions.json`. How the two are combined was chosen looking at these same phrases, so expect less on new
+ones. `python evals/routing.py --router --own` repeats it on your PC with the 60 phrases of the benchmark.
 
 **What counts as a success.** An action that does not fail is not proof that it was what you asked for. The panel
 keeps both apart: how it ended is automatic, and whether it was right is only what you mark with ✓ or ✗. Unreviewed
@@ -195,7 +200,10 @@ turns are counted as unreviewed.
 
 ## Limits
 
-- Tested with fakes and synthetic audio. Whisper, qwen2.5 and Piper together on a real PC are still to be measured.
+- Whisper, qwen2.5 and Piper together on a real PC are still to be measured. On 2026-12-24 the 60 benchmark phrases were
+  played with synthetic voices through Whisper small (ONNX, on a CPU), without the LLM or the router: 43 and 44 right
+  with two voices, none cut in two. With a third voice Whisper rarely wrote "Neo" and only 12 phrases got through, before
+  `meo` and `nio` were accepted too. How well it hears *your* "Neo" is the first thing to check.
 - Questions about your files may take more than a second, because each sentence is checked before it is spoken.
 - `class-scribe` misses deadlines; nothing reaches the calendar without your yes.
 - The calendar is an `.ics` file, not a live connection.
@@ -216,7 +224,7 @@ turns are counted as unreviewed.
 | `BARGEIN_ENABLED` | `1` | Interrupt NEO by saying "Neo" (best with headphones) |
 | `FOLLOWUP_SECONDS` | `0` | Seconds to keep listening without the wake word |
 | `EARLY_SILENCE_MS` / `SILENCE_MS` | `300` / `600` | When NEO starts deciding, and when your turn is over |
-| `ROUTER_MODE` | `shadow` | `off`, `shadow` (opinion only) or `on` |
+| `ROUTER_MODE` | `on` | `off`, `shadow` (opinion only) or `on`. Without a trained router, NEO uses its rules |
 | `CLOUD_ENABLED` | `0` | Ask the cloud if Ollama fails, up to `CLOUD_DAILY_USD` a day |
 
 All options with comments: [`.env.example`](.env.example).

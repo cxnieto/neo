@@ -32,8 +32,14 @@ def test_when_a_datum_is_missing_the_model_answers():
     assert decide("ponle volumen", "volume_set") is None
 
 
-def test_not_sure_means_the_model_answers():
-    assert decide("sube el volumen", "volume_up", sure=False) is None
+def test_not_sure_leaves_it_to_the_rules_and_then_the_model():
+    assert router.label(decide("sube el volumen", "volume_down", sure=False)) == "volume_up"
+    assert decide("cuéntame algo", "volume_up", sure=False) is None
+
+
+def test_the_router_never_turns_a_question_or_another_order_into_a_risky_action():
+    assert decide("cómo se reinicia un iphone", "restart") is None
+    assert router.label(decide("apaga la música", "power_off")) == "media_pause"
 
 
 def test_memory_stays_with_the_rules():

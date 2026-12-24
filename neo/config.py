@@ -83,7 +83,7 @@ PREROLL_MS: int = 300                                                 # audio pr
 
 # Palabra de activación
 WAKE_WORDS: list[str] = [
-    w.strip().lower() for w in os.getenv("WAKE_WORDS", "neo,neón,leo").split(",") if w.strip()
+    w.strip().lower() for w in os.getenv("WAKE_WORDS", "neo,neón,leo,meo,nio").split(",") if w.strip()
 ]
 # Ventana para seguir hablando sin repetir "Neo" tras una respuesta.
 # 0 = siempre hay que decir "Neo" (recomendado: NEO no interrumpe conversaciones/llamadas).
@@ -138,7 +138,7 @@ AUDIT_LOG: str = os.getenv("AUDIT_LOG", str(_BASE / "audit.log"))
 PANIC_ENABLED: bool = os.getenv("PANIC_ENABLED", "1") == "1"
 
 # Router entrenado (intent-router): "off", "shadow" (solo opina y queda anotado) u "on".
-ROUTER_MODE: str = os.getenv("ROUTER_MODE", "shadow")
+ROUTER_MODE: str = os.getenv("ROUTER_MODE", "on")
 ROUTER_MODEL: str = os.getenv("ROUTER_MODEL", str(_BASE / "router.npz"))
 ROUTER_PHRASES: str = os.getenv("ROUTER_PHRASES", str(_BASE / "phrases.jsonl"))
 # intent-router y cited-rag usan el mismo modelo de embeddings: una sola copia.

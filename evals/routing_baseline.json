@@ -305,10 +305,8 @@
    },
    "samples": [
     {
-     "reply": "open_app",
-     "failed": [
-      "equals"
-     ],
+     "reply": "open_url",
+     "failed": [],
      "ms": 0.0,
      "tokens": 0
     }
@@ -973,10 +971,8 @@
    },
    "samples": [
     {
-     "reply": "other",
-     "failed": [
-      "equals"
-     ],
+     "reply": "volume_set",
+     "failed": [],
      "ms": 0.0,
      "tokens": 0
     }
@@ -1051,10 +1047,8 @@
    },
    "samples": [
     {
-     "reply": "other",
-     "failed": [
-      "equals"
-     ],
+     "reply": "volume_set",
+     "failed": [],
      "ms": 0.0,
      "tokens": 0
     }
@@ -1409,7 +1403,7 @@
    },
    "samples": [
     {
-     "reply": "open_app",
+     "reply": "other",
      "failed": [
       "equals"
      ],
@@ -1605,7 +1599,7 @@
    },
    "samples": [
     {
-     "reply": "open_app",
+     "reply": "other",
      "failed": [
       "equals"
      ],
@@ -2301,7 +2295,7 @@
    },
    "samples": [
     {
-     "reply": "open_app",
+     "reply": "other",
      "failed": [
       "equals"
      ],
@@ -2381,7 +2375,7 @@
    },
    "samples": [
     {
-     "reply": "open_app",
+     "reply": "other",
      "failed": [
       "equals"
      ],
@@ -3599,7 +3593,7 @@
    },
    "samples": [
     {
-     "reply": "open_app",
+     "reply": "other",
      "failed": [
       "equals"
      ],

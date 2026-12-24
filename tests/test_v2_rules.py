@@ -47,3 +47,24 @@ def test_questions_are_not_orders(text):
 def test_two_orders_still_go_to_the_model():
     assert agent.looks_compound("abre spotify y baja el volumen")
     assert agent.looks_compound("abre spotify, baja el volumen, por favor")
+
+
+@pytest.mark.parametrize(("said", "action", "args"), [
+    ("Muestra el escritorio.", "show_desktop", {}),
+    ("Cierra el bloc de notas.", "close_app", {"name": "bloc notas"}),
+    ("Pon el volumen al treinta.", "set_volume_percent", {"percent": 30}),
+    ("Pon el volumen al treinta y cinco", "set_volume_percent", {"percent": 35}),
+    ("Pon la música más alto", "set_volume", {"direction": "subir"}),
+    ("Quita el sonido", "set_volume", {"direction": "silenciar"}),
+    ("Abre youtube punto com", "open_url", {"url": "youtube.com"}),
+    ("Pon Spotify", "open_app", {"name": "spotify"}),
+])
+def test_como_lo_escribe_whisper(said, action, args):
+    command = parse(said)
+    assert (command.action, command.args) == (action, args)
+
+
+def test_recordatorio_con_el_numero_en_palabras():
+    from neo.memory.reminders import parse_delay
+
+    assert parse_delay("recuérdame en diez minutos sacar la comida") == (600.0, "sacar la comida")

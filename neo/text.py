@@ -28,6 +28,24 @@ def strip_courtesy(text: str, end: bool = True) -> str:
     return text.strip()
 
 
+_UNITS = {w: i for i, w in enumerate(
+    "cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete "
+    "dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete "
+    "veintiocho veintinueve".split())}
+_TENS = {w: 30 + 10 * i for i, w in enumerate("treinta cuarenta cincuenta sesenta setenta ochenta noventa".split())}
+_NUMBER = re.compile(rf"\b(?:({'|'.join(_TENS)})(?: y (uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve))?|"
+                     rf"({'|'.join(_UNITS)})|(cien))\b")
+
+
+def digits(text: str) -> str:
+    """Números en palabras, de 0 a 100, a cifras: "treinta y cinco" -> "35". Espera texto normalizado."""
+    def value(m: re.Match) -> str:
+        if m[1]:
+            return str(_TENS[m[1]] + _UNITS.get(m[2] or "", 0))
+        return "100" if m[4] else str(_UNITS[m[3]])
+    return _NUMBER.sub(value, text)
+
+
 def join_es(items: Iterable[object]) -> str:
     """Enumera en español: ``["a", "b", "c"]`` -> ``"a, b y c"``."""
     parts = [str(i) for i in items if i]

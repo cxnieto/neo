@@ -2,9 +2,9 @@
 
     python -m neo.brain.router train     aprende de neo/data/phrases.jsonl y de tus frases
 
-``ROUTER_MODE``: ``off`` (solo reglas), ``shadow`` (actúan las reglas y se anota qué habría
-hecho el router) u ``on``. Arranca en ``shadow``: se activa cuando ``evals/routing.py`` diga
-que con tus frases es mejor.
+``ROUTER_MODE``: ``off`` (solo reglas), ``shadow`` (actúan las reglas y se anota qué
+habría hecho el router) u ``on``. Si el router no está seguro, o una pregunta o las reglas lo
+contradicen en una acción de riesgo, mandan las reglas; lo que nadie reconoce va al LLM.
 """
 from __future__ import annotations
 
@@ -104,7 +104,11 @@ class IntentRouter:
         said = self.opinion(text)
         if rules is not None and label(rules) == "internal":
             return rules, said  # memoria, alias, agenda: el router no las conoce
-        return (build(said.intent, text, rules) if said.sure else None), said
+        doubtful = said.intent in FIXED and intents.is_question(text)  # "¿cómo se reinicia un iPhone?"
+        risky = FIXED.get(said.intent, ("",))[0] in SENSITIVE and rules is not None and label(rules) != said.intent
+        if not said.sure or doubtful or risky:
+            return rules, said
+        return build(said.intent, text, rules), said
 
 
 def phrases(own: Path | None = None) -> list[dict[str, str]]:
