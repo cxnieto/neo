@@ -8,16 +8,15 @@ from pathlib import Path
 import numpy as np
 
 from neo import config
+from neo.paths import DATA_DIR, FROZEN
 
 log = logging.getLogger("neo.stt")
 
 
 def _register_cuda_dlls() -> None:
-    if getattr(sys, "frozen", False):
-        dirs = [Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))]
-    else:
-        base = Path(sys.prefix) / "Lib" / "site-packages" / "nvidia"
-        dirs = list(base.glob("*/bin")) if base.exists() else []
+    dirs = [DATA_DIR / "cuda"]  # las baja neo.setup
+    if not FROZEN:
+        dirs += (Path(sys.prefix) / "Lib" / "site-packages" / "nvidia").glob("*/bin")
     for bin_dir in dirs:
         path = str(bin_dir)
         if not os.path.isdir(path):

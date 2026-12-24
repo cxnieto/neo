@@ -5,14 +5,14 @@ import sys
 import threading
 from logging.handlers import RotatingFileHandler
 
-from neo.paths import BASE_DIR
+from neo.paths import DATA_DIR
 
-LOG_PATH = BASE_DIR / "neo.log"
+LOG_NAME = "neo.log"
 
 _configured = False
 
 
-def configure(level: int = logging.INFO) -> logging.Logger:
+def configure(level: int = logging.INFO, name: str = LOG_NAME) -> logging.Logger:
     """Configura el logging de NEO a archivo (rotativo) + stderr. Idempotente.
 
     Bajo ``pythonw`` no hay consola, así que el archivo ``neo.log`` es la única
@@ -29,8 +29,9 @@ def configure(level: int = logging.INFO) -> logging.Logger:
         "%(asctime)s %(levelname)s %(name)s: %(message)s", "%Y-%m-%d %H:%M:%S"
     )
 
+    path = DATA_DIR / name
     file_handler = RotatingFileHandler(
-        LOG_PATH, maxBytes=512_000, backupCount=3, encoding="utf-8"
+        path, maxBytes=512_000, backupCount=3, encoding="utf-8"
     )
     file_handler.setFormatter(fmt)
     root.addHandler(file_handler)
@@ -41,7 +42,9 @@ def configure(level: int = logging.INFO) -> logging.Logger:
 
     _install_excepthooks(root)
     _configured = True
-    root.info("Logging configurado -> %s", LOG_PATH)
+    # httpx anota cada petición local: llenaría el log sin decir nada útil.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    root.info("Logging configurado -> %s", path)
     return root
 
 

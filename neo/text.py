@@ -1,6 +1,7 @@
 """Utilidades de texto compartidas (español hablado)."""
 from __future__ import annotations
 
+import re
 import unicodedata
 from collections.abc import Iterable
 
@@ -10,6 +11,39 @@ def normalize(text: str | None) -> str:
     text = unicodedata.normalize("NFKD", (text or "").lower())
     text = text.encode("ascii", "ignore").decode("ascii")
     return " ".join(text.split())
+
+
+_COURTESY = r"por ?favor|porfa(?:vor)?|gracias|si puedes|oye|a ver|bueno"
+_COURTESY_START = re.compile(rf"^[\s¿¡]*(?:{_COURTESY})[\s,.]+", re.IGNORECASE)
+_COURTESY_END = re.compile(rf"[\s,.]+(?:{_COURTESY})(?=[\s.!?]*$)", re.IGNORECASE)
+
+
+def strip_courtesy(text: str, end: bool = True) -> str:
+    """Quita la cortesía de los extremos: "sube el volumen, por favor" -> "sube el volumen"."""
+    before = None
+    while text != before:
+        before = text
+        text = _COURTESY_START.sub("", text)
+        text = _COURTESY_END.sub("", text) if end else text
+    return text.strip()
+
+
+_UNITS = {w: i for i, w in enumerate(
+    "cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete "
+    "dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete "
+    "veintiocho veintinueve".split())}
+_TENS = {w: 30 + 10 * i for i, w in enumerate("treinta cuarenta cincuenta sesenta setenta ochenta noventa".split())}
+_NUMBER = re.compile(rf"\b(?:({'|'.join(_TENS)})(?: y (uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve))?|"
+                     rf"({'|'.join(_UNITS)})|(cien))\b")
+
+
+def digits(text: str) -> str:
+    """Números en palabras, de 0 a 100, a cifras: "treinta y cinco" -> "35". Espera texto normalizado."""
+    def value(m: re.Match) -> str:
+        if m[1]:
+            return str(_TENS[m[1]] + _UNITS.get(m[2] or "", 0))
+        return "100" if m[4] else str(_UNITS[m[3]])
+    return _NUMBER.sub(value, text)
 
 
 def join_es(items: Iterable[object]) -> str:

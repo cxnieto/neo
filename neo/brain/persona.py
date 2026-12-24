@@ -6,12 +6,13 @@ import os
 from pathlib import Path
 from typing import Any
 
-from neo.paths import BASE_DIR
+from neo.paths import BASE_DIR, DATA_DIR
 from neo.text import join_es
 
 log = logging.getLogger("neo.persona")
 
-_PATH = Path(os.getenv("PERSONALITY_FILE", str(BASE_DIR / "personality.json")))
+_OWN = DATA_DIR / "personality.json"
+_PATH = Path(os.getenv("PERSONALITY_FILE", str(_OWN if _OWN.exists() else BASE_DIR / "personality.json")))
 
 # Personalidad por defecto (respaldo si falta o está corrupto el archivo).
 DEFAULT: dict[str, Any] = {

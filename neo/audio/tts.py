@@ -23,6 +23,7 @@ import tempfile
 import threading
 import time
 import wave
+from collections import OrderedDict
 from pathlib import Path
 
 import numpy as np
@@ -37,6 +38,10 @@ _CREATE_NO_WINDOW = 0x08000000
 _BLOCK = 1024          # frames por escritura: stop() corta en ≤ ~50 ms
 _SYNTH_TIMEOUT = 30.0  # s máximos para que Piper devuelva una frase
 _MAX_PIPER_FAILURES = 3
+_CACHED = 128          # frases ya sintetizadas que se guardan
+_CACHED_CHARS = 60     # solo las cortas: las que NEO repite ("Listo.", "¿Dime, Mr. C?")
+COMMON = ("Listo.", "¿Dime, Mr. C?", "Cancelado, Mr. C. Aquí me detengo.", "Entendido, Mr. C. Lo dejo así.",
+          "Silencio activado.", "Silencio quitado.", "Mostrando el escritorio.")
 _MARKUP = re.compile(r"[*_#`>|~]+")
 
 
@@ -154,6 +159,7 @@ class Speaker:
         self._synth_q: queue.Queue[tuple[int, str]] = queue.Queue()
         self._play_q: queue.Queue[tuple[int, np.ndarray, int]] = queue.Queue()
         self._closed = False
+        self._cache: OrderedDict[str, tuple[np.ndarray, int]] = OrderedDict()
 
         self._piper: PiperProcess | None = None
         self._piper_failures = 0
@@ -172,6 +178,9 @@ class Speaker:
                 log.warning("Piper no encontrado; uso edge-tts como respaldo.")
                 self.engine = "edge"
 
+        if self._piper is not None:
+            for text in COMMON:
+                self._synth_q.put((-1, text))
         threading.Thread(target=self._synth_loop, name="tts-synth", daemon=True).start()
         threading.Thread(target=self._play_loop, name="tts-play", daemon=True).start()
 
@@ -236,10 +245,16 @@ class Speaker:
     def _synth_loop(self) -> None:
         while not self._closed:
             gen, text = self._synth_q.get()
+            if gen == -1:  # frase común: se deja lista, no suena
+                try:
+                    self._cached(text)
+                except Exception:  # noqa: BLE001
+                    log.warning("No pude preparar «%s»", text, exc_info=True)
+                continue
             if not self._current(gen):
                 continue
             try:
-                pcm, rate = self._render(text)
+                pcm, rate = self._cached(text)
             except Exception:  # noqa: BLE001
                 log.exception("Error al sintetizar voz")
                 self._done(gen)
@@ -287,6 +302,18 @@ class Speaker:
                 self._done(gen)
 
     # ---------- síntesis ----------
+    def _cached(self, text: str) -> tuple[np.ndarray, int]:
+        """Solo la usa el hilo de síntesis, así que no necesita candado."""
+        if text in self._cache:
+            self._cache.move_to_end(text)
+            return self._cache[text]
+        found = self._render(text)
+        if len(text) <= _CACHED_CHARS and found[0].size:
+            self._cache[text] = found
+            if len(self._cache) > _CACHED:
+                self._cache.popitem(last=False)
+        return found
+
     def _render(self, text: str) -> tuple[np.ndarray, int]:
         if self._piper is not None:
             try:

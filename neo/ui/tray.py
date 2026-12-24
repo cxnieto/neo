@@ -25,9 +25,11 @@ def tooltip(state: str) -> str:
 
 def build_tray(*, on_toggle: Callable[[], None], on_pause: Callable[[], None],
                is_paused: Callable[[], bool], on_overlay: Callable[[], None],
-               overlay_visible: Callable[[], bool], on_quit: Callable[[], None]) -> pystray.Icon:
+               overlay_visible: Callable[[], bool], on_panel: Callable[[], None],
+               on_quit: Callable[[], None]) -> pystray.Icon:
     menu = pystray.Menu(
         pystray.MenuItem("Mostrar / Ocultar", lambda: on_toggle(), default=True),
+        pystray.MenuItem("Abrir el panel", lambda: on_panel()),
         pystray.MenuItem("Pausar escucha", lambda: on_pause(), checked=lambda _i: is_paused()),
         pystray.MenuItem("Overlay", lambda: on_overlay(), checked=lambda _i: overlay_visible()),
         pystray.Menu.SEPARATOR,

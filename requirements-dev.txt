@@ -1,2 +1,3 @@
 pytest==9.1.1
 ruff==0.17.1
+evalgate @ https://github.com/cxnieto/evalgate/archive/702fe42f24ca8ed06c496472f4bc6415c7254548.zip

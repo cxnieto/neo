@@ -1,0 +1,1266 @@
+{
+"from": "cxnieto/intent-router, branch neo-eval, evals/neo/result.json, 2026-12-24",
+"cv_accuracy": 0.8445378151260504,
+"decisions": {
+"tírame el discord ahí": [
+"close_app",
+0.3108,
+true
+],
+"necesito la calculadora un momento": [
+"open_app",
+0.2461,
+true
+],
+"ponme a correr blender": [
+"open_app",
+0.3792,
+true
+],
+"abre el whatsapp de escritorio": [
+"open_app",
+0.8018,
+true
+],
+"échame a andar el steam": [
+"open_app",
+0.3759,
+true
+],
+"abrir paint": [
+"open_app",
+0.9965,
+false
+],
+"chao con el chrome": [
+"close_app",
+0.526,
+true
+],
+"ya cierra eso de word": [
+"close_app",
+0.9608,
+false
+],
+"mátame el discord que me distrae": [
+"remember",
+0.5619,
+true
+],
+"saca el spotify de ahí": [
+"screenshot",
+0.5776,
+true
+],
+"cierra la aplicación que está abierta": [
+"close_app",
+0.9715,
+false
+],
+"bye steam, ciérralo": [
+"close_app",
+0.9795,
+false
+],
+"métete a la página de itch.io": [
+"open_url",
+0.9962,
+false
+],
+"quiero entrar a stackoverflow.com": [
+"open_url",
+0.9543,
+false
+],
+"ponme la web de la uip": [
+"open_url",
+0.9992,
+false
+],
+"abre outlook punto com": [
+"open_app",
+0.9073,
+false
+],
+"vamos a la página de epic games": [
+"open_url",
+0.9115,
+false
+],
+"ábreme el sitio de canva": [
+"open_url",
+0.8977,
+true
+],
+"búscame a cómo está el euro": [
+"other",
+0.7691,
+true
+],
+"mira en google qué películas estrenan": [
+"web_search",
+0.9489,
+false
+],
+"averíguame quién es el alcalde": [
+"other",
+0.798,
+true
+],
+"quiero que busques ofertas de monitores en internet": [
+"web_search",
+0.9778,
+false
+],
+"dale una googleada a los síntomas de la gripe": [
+"web_search",
+0.6914,
+true
+],
+"busca letras de canciones de rubén blades": [
+"web_search",
+0.91,
+false
+],
+"dónde quedó el documento de la beca": [
+"search_files",
+0.9724,
+false
+],
+"mira a ver si encuentras el pdf del recibo": [
+"search_files",
+0.9485,
+false
+],
+"búscame en la compu la carpeta de fotos": [
+"search_files",
+0.9336,
+false
+],
+"no encuentro el archivo del examen, ubícalo": [
+"search_files",
+0.9754,
+false
+],
+"rastrea el word de la monografía": [
+"search_files",
+0.9655,
+false
+],
+"qué se hizo el archivo de ayer, búscalo": [
+"other",
+0.6054,
+true
+],
+"será que llueve ahorita": [
+"weather",
+0.9082,
+false
+],
+"cómo pinta el día allá afuera": [
+"other",
+0.8072,
+true
+],
+"está haciendo mucho calor en santiago": [
+"weather",
+0.9866,
+false
+],
+"me llevo sombrilla o no": [
+"remember",
+0.5742,
+true
+],
+"cómo amanece mañana el tiempo": [
+"weather",
+0.9322,
+false
+],
+"a cuántos grados estamos": [
+"weather",
+0.7588,
+true
+],
+"ponle más duro": [
+"volume_up",
+0.9812,
+false
+],
+"casi no se escucha": [
+"mute",
+0.7596,
+true
+],
+"dale más arriba al sonido": [
+"volume_up",
+0.9726,
+false
+],
+"súbele un chin": [
+"volume_up",
+0.6534,
+true
+],
+"échale volumen": [
+"volume_down",
+0.4309,
+true
+],
+"más recio": [
+"volume_up",
+0.7698,
+true
+],
+"ta muy duro, bájale": [
+"volume_down",
+0.563,
+true
+],
+"un poquito menos de volumen": [
+"volume_down",
+0.9912,
+false
+],
+"ponlo suavecito": [
+"sleep_pc",
+0.3497,
+true
+],
+"me va a dejar sordo, baja eso": [
+"volume_down",
+0.9356,
+false
+],
+"bájale dos rayitas": [
+"volume_down",
+0.3355,
+true
+],
+"menos fuerte por favor": [
+"volume_down",
+0.8582,
+true
+],
+"pónmelo en cuarenta": [
+"close_app",
+0.1959,
+true
+],
+"volumen a setenta por ciento": [
+"volume_set",
+0.9955,
+false
+],
+"déjalo en 5 de volumen": [
+"volume_set",
+0.9986,
+false
+],
+"que el sonido esté a la mitad": [
+"volume_set",
+0.57,
+true
+],
+"el audio al cien por ciento": [
+"volume_set",
+0.8641,
+true
+],
+"fija el volumen en doce": [
+"volume_set",
+0.9775,
+false
+],
+"cállalo": [
+"other",
+0.5804,
+true
+],
+"que no suene nada": [
+"media_pause",
+0.4411,
+true
+],
+"quítale el audio": [
+"mute",
+0.6061,
+true
+],
+"modo silencioso": [
+"mute",
+0.9966,
+false
+],
+"shhh, sin ruido la pc": [
+"mute",
+0.8239,
+true
+],
+"apágale el sonido a esto": [
+"mute",
+0.7399,
+true
+],
+"esa no, la que sigue": [
+"media_next",
+0.981,
+false
+],
+"cámbiala": [
+"web_search",
+0.143,
+true
+],
+"pásale a otra": [
+"media_next",
+0.9194,
+false
+],
+"dale next": [
+"media_play",
+0.4948,
+true
+],
+"no quiero esta canción, otra": [
+"media_next",
+0.9868,
+false
+],
+"skip": [
+"media_play",
+0.7984,
+true
+],
+"esa de atrás ponla de nuevo": [
+"media_previous",
+0.8074,
+true
+],
+"devuélvela a la que estaba antes": [
+"media_previous",
+0.9977,
+false
+],
+"échale para atrás una canción": [
+"media_previous",
+0.9451,
+false
+],
+"la de antes estaba mejor, ponla": [
+"media_previous",
+0.5125,
+true
+],
+"regrésate a la otra canción": [
+"media_previous",
+0.7121,
+true
+],
+"pon la pista de antes": [
+"media_previous",
+0.9993,
+false
+],
+"párale ahí a la música": [
+"media_pause",
+0.9211,
+false
+],
+"aguanta la canción": [
+"media_pause",
+0.3211,
+true
+],
+"stop a la música": [
+"media_pause",
+0.7135,
+true
+],
+"espérate, pausa eso": [
+"media_pause",
+0.8808,
+true
+],
+"detenme el video": [
+"media_pause",
+0.9873,
+false
+],
+"para un momento lo que suena": [
+"media_pause",
+0.849,
+true
+],
+"síguele con la música": [
+"media_play",
+0.9591,
+false
+],
+"ya, que continúe el video": [
+"media_pause",
+0.7583,
+true
+],
+"ponle play otra vez": [
+"media_play",
+0.9803,
+false
+],
+"arranca la música de nuevo": [
+"media_play",
+0.7064,
+true
+],
+"despausa": [
+"media_pause",
+0.6399,
+true
+],
+"sigue reproduciendo": [
+"media_play",
+0.9998,
+false
+],
+"tírale una foto a la pantalla": [
+"screenshot",
+0.9852,
+false
+],
+"necesito un pantallazo de esto": [
+"screenshot",
+0.9569,
+false
+],
+"hazme un print screen": [
+"screenshot",
+0.5293,
+true
+],
+"captúrame lo que tengo abierto": [
+"remember",
+0.2453,
+true
+],
+"guarda la imagen de lo que está en pantalla": [
+"screenshot",
+0.6496,
+true
+],
+"sácame un screenshot": [
+"screenshot",
+0.9996,
+false
+],
+"qué me está saliendo aquí en la pantalla": [
+"look_screen",
+0.9996,
+false
+],
+"échale un ojo a mi pantalla": [
+"screenshot",
+0.4605,
+true
+],
+"léeme eso que salió": [
+"look_screen",
+0.752,
+true
+],
+"qué es ese aviso que apareció en la ventana": [
+"look_screen",
+0.9749,
+false
+],
+"puedes ver lo que tengo en pantalla": [
+"look_screen",
+0.9991,
+false
+],
+"dime qué dice ese error": [
+"look_screen",
+0.7441,
+true
+],
+"qué horas tenemos": [
+"time",
+0.993,
+false
+],
+"ya qué hora es": [
+"time",
+0.9992,
+false
+],
+"dame la hora porfa": [
+"time",
+0.9759,
+false
+],
+"me puedes decir la hora": [
+"time",
+0.9452,
+false
+],
+"cómo vamos de hora": [
+"time",
+0.9676,
+false
+],
+"tienes hora": [
+"time",
+0.9989,
+false
+],
+"a qué fecha estamos": [
+"date",
+0.9999,
+false
+],
+"qué día es este": [
+"date",
+0.9739,
+false
+],
+"hoy es qué día": [
+"date",
+0.9984,
+false
+],
+"recuérdame qué fecha es hoy": [
+"date",
+0.9376,
+false
+],
+"qué número es hoy del mes": [
+"date",
+0.8485,
+true
+],
+"estamos en jueves o viernes": [
+"date",
+0.9587,
+false
+],
+"grábate que mi cumpleaños es en mayo": [
+"remember",
+0.644,
+true
+],
+"para que sepas, no como mariscos, recuérdalo": [
+"remember",
+0.769,
+true
+],
+"ten en mente que trabajo desde casa": [
+"other",
+0.495,
+true
+],
+"guarda que mi jefe se llama rogelio": [
+"remember",
+0.9143,
+false
+],
+"que te quede claro que prefiero el tema oscuro, memorízalo": [
+"remember",
+0.9969,
+false
+],
+"acuérdate que tengo dos gatos": [
+"other",
+0.5059,
+true
+],
+"échame un aviso en quince minutos": [
+"reminder",
+0.9986,
+false
+],
+"que no se me pase la pastilla de las ocho, avísame": [
+"remember",
+0.6891,
+true
+],
+"dentro de una hora me dices que salga": [
+"reminder",
+0.7691,
+true
+],
+"ponme el despertador a las seis": [
+"reminder",
+0.9939,
+false
+],
+"mañana temprano recuérdame pagar la luz": [
+"reminder",
+0.9659,
+false
+],
+"alarma en tres minutos": [
+"reminder",
+0.9936,
+false
+],
+"escríbeme ahí ya voy llegando": [
+"type_text",
+0.9726,
+false
+],
+"pon en el texto saludos cordiales": [
+"type_text",
+0.9775,
+false
+],
+"teclea hola a todos": [
+"type_text",
+0.9195,
+false
+],
+"ve escribiendo lo que te dicto": [
+"type_text",
+0.9924,
+false
+],
+"escribe en la barra panamá oeste": [
+"type_text",
+0.9744,
+false
+],
+"digita cero cinco siete": [
+"volume_set",
+0.4382,
+true
+],
+"ya me voy, apágala": [
+"power_off",
+0.8471,
+true
+],
+"apaga esta vaina": [
+"power_off",
+0.9906,
+false
+],
+"puedes apagarte ya": [
+"power_off",
+0.9989,
+false
+],
+"dale off a la computadora": [
+"lock_pc",
+0.5081,
+true
+],
+"me voy a dormir, apaga la máquina": [
+"power_off",
+0.7899,
+true
+],
+"quiero que apagues la laptop": [
+"power_off",
+0.9976,
+false
+],
+"dale un reset a la compu": [
+"sleep_pc",
+0.6169,
+true
+],
+"vuelve a prender la pc desde cero": [
+"restart",
+0.927,
+false
+],
+"reiníciame esto": [
+"media_next",
+0.4419,
+true
+],
+"la pc está pegada, reiníciala": [
+"restart",
+0.7527,
+true
+],
+"necesito un reinicio del windows": [
+"restart",
+0.9924,
+false
+],
+"reboot por favor": [
+"restart",
+0.9556,
+false
+],
+"qué tal te va": [
+"other",
+0.4701,
+true
+],
+"échame un cuento corto": [
+"type_text",
+0.4977,
+true
+],
+"cómo se llama la capital de perú": [
+"other",
+0.9828,
+true
+],
+"ayúdame a redactar un correo para mi profesor": [
+"type_text",
+0.8779,
+true
+],
+"qué es más pesado, un kilo de plumas o de hierro": [
+"other",
+0.9327,
+true
+],
+"por qué suena el trueno": [
+"other",
+0.9237,
+true
+],
+"cómo se apaga un incendio de aceite": [
+"power_off",
+0.7011,
+true
+],
+"qué es un sistema operativo": [
+"other",
+0.9916,
+true
+],
+"cuánto mide la torre eiffel": [
+"other",
+0.4887,
+true
+],
+"dame nombres para un perro": [
+"other",
+0.955,
+true
+],
+"qué música me recomiendas para estudiar": [
+"other",
+0.7119,
+true
+],
+"cómo subo de nivel en marvel rivals": [
+"volume_up",
+0.9234,
+false
+],
+"qué significa volumen de ventas": [
+"other",
+0.7011,
+true
+],
+"cuándo es buena hora para hacer ejercicio": [
+"other",
+0.6041,
+true
+],
+"explícame qué es un puntero": [
+"other",
+0.9949,
+true
+],
+"cómo hago para recordar mejor las cosas": [
+"other",
+0.9309,
+true
+],
+"a qué se dedica un ingeniero de datos": [
+"other",
+0.9934,
+true
+],
+"sabes bailar": [
+"other",
+0.2931,
+true
+],
+"me siento cansado hoy": [
+"other",
+0.707,
+true
+],
+"quién tiene más mundiales": [
+"volume_up",
+0.5447,
+true
+],
+"para qué sirve el botón de bloqueo de mayúsculas": [
+"other",
+0.9088,
+true
+],
+"escríbeme un cuento de terror": [
+"other",
+0.5871,
+true
+],
+"qué tan lejos está la luna": [
+"other",
+0.7846,
+true
+],
+"cómo cierro sesión en gmail desde el celular": [
+"close_app",
+0.4755,
+true
+],
+"cuál fue el clima del jurásico": [
+"weather",
+0.6464,
+true
+],
+"qué pasó con las torres gemelas": [
+"other",
+0.9019,
+true
+],
+"cuánto es la raíz de ciento cuarenta y cuatro": [
+"other",
+0.9139,
+true
+],
+"dime un trabalenguas": [
+"remember",
+0.4795,
+true
+],
+"cómo se escribe gigante": [
+"type_text",
+0.7725,
+true
+],
+"qué opinas de mi idea de juego": [
+"other",
+0.9975,
+true
+],
+"me ayudas a decidir qué estudiar": [
+"other",
+0.8583,
+true
+],
+"por qué bostezamos": [
+"other",
+0.9869,
+true
+],
+"cuál es el sonido más fuerte registrado": [
+"volume_up",
+0.8564,
+true
+],
+"quién pintó la noche estrellada": [
+"other",
+0.9877,
+true
+],
+"cómo se reinicia un iphone": [
+"restart",
+0.9688,
+false
+],
+"qué es una captura en programación": [
+"other",
+0.9233,
+true
+],
+"minimízame todo": [
+"show_desktop",
+0.9914,
+false
+],
+"quiero ver los iconos del escritorio": [
+"show_desktop",
+0.9531,
+false
+],
+"escóndeme las ventanas": [
+"show_desktop",
+0.9911,
+false
+],
+"regresa al escritorio": [
+"show_desktop",
+0.9708,
+false
+],
+"saca todo de la pantalla": [
+"show_desktop",
+0.809,
+true
+],
+"deja solo el escritorio": [
+"show_desktop",
+0.9933,
+false
+],
+"bloquéala que salgo": [
+"lock_pc",
+0.9293,
+false
+],
+"deja bloqueada la compu": [
+"lock_pc",
+0.99,
+false
+],
+"bloquea la pantalla ya": [
+"lock_pc",
+0.999,
+false
+],
+"activa el bloqueo": [
+"lock_pc",
+0.9845,
+false
+],
+"bloquea windows": [
+"lock_pc",
+0.9991,
+false
+],
+"que nadie use la compu, bloquéala": [
+"lock_pc",
+0.8862,
+true
+],
+"ponme la compu a descansar": [
+"sleep_pc",
+0.9966,
+false
+],
+"activa la suspensión": [
+"sleep_pc",
+0.9929,
+false
+],
+"que se duerma la pc": [
+"sleep_pc",
+0.9879,
+false
+],
+"pasa a reposo": [
+"sleep_pc",
+0.4255,
+true
+],
+"suspéndela": [
+"media_pause",
+0.742,
+true
+],
+"mándala a hibernar": [
+"sleep_pc",
+0.576,
+true
+],
+"sube el volumen": [
+"volume_up",
+0.9996,
+false
+],
+"bájale un poco al volumen": [
+"volume_down",
+0.828,
+true
+],
+"pon el volumen al treinta": [
+"volume_set",
+0.9998,
+false
+],
+"silencia todo": [
+"mute",
+0.997,
+false
+],
+"siguiente canción": [
+"media_next",
+0.9997,
+false
+],
+"vuelve a la canción anterior": [
+"media_previous",
+0.9998,
+false
+],
+"pausa la música": [
+"media_pause",
+0.9786,
+false
+],
+"sigue con la música": [
+"media_play",
+0.9993,
+false
+],
+"que suene más fuerte": [
+"volume_up",
+0.9971,
+false
+],
+"salta esta canción": [
+"media_next",
+0.9957,
+false
+],
+"quita el sonido": [
+"mute",
+0.9865,
+false
+],
+"pon la música más alto": [
+"volume_up",
+0.77,
+true
+],
+"apaga la música": [
+"power_off",
+0.9496,
+false
+],
+"haz una captura de pantalla": [
+"screenshot",
+1.0,
+false
+],
+"muestra el escritorio": [
+"show_desktop",
+0.9954,
+false
+],
+"¿qué hora es?": [
+"time",
+0.998,
+false
+],
+"¿qué día es hoy?": [
+"date",
+0.988,
+false
+],
+"¿qué hora es, por favor?": [
+"time",
+0.9852,
+false
+],
+"abre Spotify": [
+"open_app",
+0.9949,
+false
+],
+"abre el navegador": [
+"open_app",
+0.9463,
+false
+],
+"abre Visual Studio Code": [
+"open_app",
+0.9937,
+false
+],
+"ábreme Discord": [
+"open_app",
+0.9594,
+false
+],
+"cierra Spotify": [
+"close_app",
+0.9986,
+false
+],
+"cierra el bloc de notas": [
+"close_app",
+0.9983,
+false
+],
+"abre youtube punto com": [
+"open_url",
+0.9939,
+false
+],
+"busca en internet quién ganó el mundial": [
+"web_search",
+0.9892,
+false
+],
+"busca el archivo del informe de redes": [
+"search_files",
+0.8499,
+true
+],
+"¿cómo está el clima en Panamá?": [
+"weather",
+0.9465,
+false
+],
+"¿va a llover hoy?": [
+"weather",
+0.9718,
+false
+],
+"recuerda que mi profesor de redes se llama Luis": [
+"remember",
+0.9701,
+false
+],
+"recuérdame en diez minutos sacar la comida": [
+"reminder",
+0.9995,
+false
+],
+"escribe nos vemos mañana": [
+"type_text",
+0.9982,
+false
+],
+"bloquea la computadora": [
+"lock_pc",
+0.9996,
+false
+],
+"suspende la computadora": [
+"sleep_pc",
+0.994,
+false
+],
+"apaga la computadora": [
+"power_off",
+0.9994,
+false
+],
+"reinicia la computadora": [
+"restart",
+0.9998,
+false
+],
+"¿qué ves en la pantalla?": [
+"look_screen",
+0.9999,
+false
+],
+"baja el volumen, porfa": [
+"volume_down",
+0.9797,
+false
+],
+"¿qué tengo que entregar esta semana?": [
+"other",
+0.4625,
+true
+],
+"¿cuándo es el parcial de bases de datos?": [
+"other",
+0.7257,
+true
+],
+"anota que el parcial de redes es el viernes": [
+"reminder",
+0.253,
+true
+],
+"¿qué exámenes tengo este mes?": [
+"date",
+0.4468,
+true
+],
+"¿qué dice mi PDF sobre normalización?": [
+"remember",
+0.4873,
+true
+],
+"busca en mis apuntes qué es una clave foránea": [
+"other",
+0.8793,
+true
+],
+"¿cómo estás?": [
+"other",
+0.9725,
+true
+],
+"cuéntame un dato curioso": [
+"other",
+0.6497,
+true
+],
+"explícame qué es una red neuronal": [
+"other",
+0.9946,
+true
+],
+"¿por qué el cielo es azul?": [
+"other",
+0.9988,
+true
+],
+"¿cómo se apaga un incendio de aceite?": [
+"power_off",
+0.6522,
+true
+],
+"dame una idea para un videojuego corto": [
+"other",
+0.9828,
+true
+],
+"¿cuánto es quince por ocho?": [
+"other",
+0.9882,
+true
+],
+"traduce buenos días al inglés": [
+"other",
+0.9596,
+true
+],
+"¿qué me recomiendas para dormir mejor?": [
+"other",
+0.9382,
+true
+],
+"abre Spotify y baja el volumen": [
+"volume_down",
+0.8624,
+true
+],
+"abre... Visual Studio Code": [
+"open_app",
+0.965,
+false
+],
+"busca en internet... el precio de una tarjeta gráfica": [
+"web_search",
+0.9642,
+false
+],
+"pon el volumen... al cincuenta": [
+"volume_set",
+0.9997,
+false
+],
+"cuéntame... qué hace un compilador": [
+"other",
+0.9939,
+true
+],
+"¿cuándo es... el parcial de estadística?": [
+"other",
+0.4798,
+true
+],
+"escribe... mañana llego tarde": [
+"type_text",
+0.9967,
+false
+]
+}
+}

@@ -43,7 +43,9 @@ AFFIRM = {
 AFFIRM_STRICT = {"confirmo", "confirmado", "procede", "hazlo"}
 NEGATE = {"no", "cancela", "cancelar", "negativo", "detente", "para", "nada"}
 # Frases de freno de pánico (normalizadas, sin acentos).
-PANIC = {"detente", "para todo", "cancela todo", "alto", "silencio total"}
+PANIC = {"detente", "para todo", "cancela todo", "silencio total"}
+# "Alto" solo frena si es todo lo que dijo: "pon la música más alto" no es pánico.
+PANIC_ALONE = {"alto"}
 
 
 def _tokens(text: str) -> set[str]:
@@ -70,9 +72,10 @@ def needs_confirm(t: str) -> bool:
 
 
 def affirm_ok(text: str, t: str) -> bool:
-    """¿El texto confirma? Para HIGH exige el set estricto."""
+    """¿El texto confirma? Para HIGH exige el set estricto. Una negación gana siempre:
+    "no confirmo" contiene "confirmo" y no autoriza nada."""
     allowed = AFFIRM_STRICT if t == HIGH else AFFIRM
-    return bool(_tokens(text) & allowed)
+    return bool(_tokens(text) & allowed) and not is_negate(text)
 
 
 def is_negate(text: str) -> bool:
@@ -82,6 +85,10 @@ def is_negate(text: str) -> bool:
 def is_panic(text: str) -> bool:
     if not config.PANIC_ENABLED:
         return False
+    wake = {normalize(w) for w in config.WAKE_WORDS}
+    said = _tokens(text) - wake - {"por", "favor", "ya"}
+    if said and said <= PANIC_ALONE:
+        return True
     padded = f" {normalize(text)} "
     return any(f" {p} " in padded for p in PANIC)
 

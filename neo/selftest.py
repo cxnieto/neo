@@ -19,6 +19,7 @@ _tmp = tempfile.mkdtemp(prefix="neo_selftest_")
 os.environ["MEMORY_DB"] = str(Path(_tmp) / "memory.db")
 os.environ["LEARNING_DB"] = str(Path(_tmp) / "learning.db")
 os.environ["CONVERSATION_DB"] = str(Path(_tmp) / "conversation.db")
+os.environ["NEO_DB"] = str(Path(_tmp) / "neo.db")
 os.environ["METRICS_ENABLED"] = "0"
 os.environ["MEMORY_ENABLED"] = "1"
 os.environ["LEARNING_ENABLED"] = "1"
@@ -31,6 +32,7 @@ from neo import config
 from neo.brain import intents, persona
 from neo.memory import facts as memory
 from neo.memory import learning
+from neo.paths import DATA_DIR
 
 OK, WARN, FAIL = "[OK]  ", "[WARN]", "[FALLO]"
 _fails = 0
@@ -147,8 +149,9 @@ except Exception as exc:  # noqa: BLE001
 
 # ---------------------------------------------------------------- voz (Piper)
 section("Voz (Piper) — sintetiza sin reproducir audio")
-piper_ok = Path(config.PIPER_EXE).exists() and Path(config.PIPER_VOICE).exists()
-check(piper_ok, "Piper y la voz presentes", "falta piper.exe o la voz (.onnx)", warn=True)
+missing = [p for p in (config.PIPER_EXE, config.PIPER_VOICE, config.PIPER_VOICE + ".json") if not Path(p).exists()]
+piper_ok = not missing
+check(piper_ok, "Piper y la voz presentes", f"falta {', '.join(missing)}; corre: python -m neo --setup", warn=True)
 if piper_ok:
     import time
 
@@ -204,5 +207,5 @@ if _fails == 0:
     print("RESULTADO: sin fallos críticos. Revisa los [WARN] arriba.")
 else:
     print(f"RESULTADO: {_fails} fallo(s) crítico(s). Revisa los [FALLO] arriba.")
-print(f"Log detallado en: {logsetup.LOG_PATH}")
+print(f"Log detallado en: {DATA_DIR / logsetup.LOG_NAME}")
 print("(DBs temporales del test:", _tmp, ")")

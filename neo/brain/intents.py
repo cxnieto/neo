@@ -9,7 +9,7 @@ from neo.memory import facts as memory
 from neo.memory import learning, reminders
 from neo.system import pc_control as pc
 from neo.system import vision, web
-from neo.text import normalize
+from neo.text import digits, normalize, strip_courtesy
 
 
 @dataclass
@@ -43,6 +43,23 @@ _CLOSE_VERBS = ("cierra", "cerrar", "mata", "matar", "termina", "terminar", "qui
 _DICTATE_VERBS = ("escribe", "escribir", "dicta", "dictar", "teclea", "teclear", "anota")
 
 
+# "¿Cómo se apaga un incendio?" pregunta; no ordena. Corta antes de las reglas que actúan.
+_QUESTION = re.compile(r"[¿ ]*(como|por que|cual(es)?|quien|cuant[oa]s?|que (es|son|significa)|explica\w*|cuentame)\b")
+_PC = r"(la |el |mi |este |esta )*(pc|compu|computadora|equipo|ordenador|laptop|portatil|sistema|maquina)"
+_MUSIC = r"(la |esa |esta )*(musica|cancion|reproduccion|playlist)"
+
+
+_DOT = re.compile(r"\s+punto\s+(com|net|org|edu|gob|es|pa|io|dev)\b", re.IGNORECASE)
+_PUNCTUATION = re.compile(r"[?!,;:]|\.(?=[\s.]|$)")
+# "Pon" y "quita" también sirven para esto; no son nombres de aplicación.
+_NOT_AN_APP = re.compile(r"\b(volumen|sonido|musica|cancion|pista|tema|audio|texto|alarma|despertador|temporizador|"
+                         r"pausa|pc|compu|computadora|pantalla|modo)\b")
+
+
+def is_question(text: str) -> bool:
+    return bool(_QUESTION.match(normalize(text)))
+
+
 def _clean_target(words: list[str]) -> str:
     return " ".join(w for w in words if w not in _FILLER).strip()
 
@@ -63,8 +80,10 @@ def _now_date() -> str:
 
 
 def parse(text: str) -> Command | None:
-    raw = text.strip()
-    n = normalize(raw)
+    # Lo que se dicta o se recuerda conserva su final ("escribe muchas gracias").
+    raw = _DOT.sub(r".\1", strip_courtesy(text, end=False))
+    # Whisper puntúa: sin esto, "muestra el escritorio." no es "muestra el escritorio".
+    n = " ".join(_PUNCTUATION.sub(" ", normalize(strip_courtesy(raw))).split())
     if not n:
         return None
     words = n.split()
@@ -90,7 +109,7 @@ def parse(text: str) -> Command | None:
 
     # --- recordatorio con hora ("recuérdame en 10 minutos X"): antes que memoria ---
     if first in ("recuerda", "recuerdame", "recordar", "avisame") \
-            and re.search(r"\ben\s+\d+\s+(segundos?|minutos?|horas?)\b", n):
+            and re.search(r"\ben\s+\d+\s+(segundos?|minutos?|horas?)\b", digits(n)):
         return Command("do", lambda r=raw: reminders.schedule_from_voice(r))
 
     # --- memoria: guardar un hecho (preserva tildes/mayúsculas del original) ---
@@ -129,6 +148,9 @@ def parse(text: str) -> Command | None:
     if re.search(r"\b(que|cual|dime|dame)\b.*\b(dia|fecha)\b", n) or n in ("fecha", "la fecha", "fecha actual"):
         return Command("do", _now_date)
 
+    if _QUESTION.match(n) and not re.search(r"\b(clima|pantalla)\b", n):
+        return None
+
     # --- dictado (preserva el texto original) ---
     for verb in _DICTATE_VERBS:
         m = re.match(rf"\s*{verb}\b[:,]?\s*(.+)", raw, re.IGNORECASE)
@@ -136,6 +158,11 @@ def parse(text: str) -> Command | None:
             payload = m.group(1).strip()
             return Command("do", lambda p=payload: pc.type_text(p),
                            action="type_text", args={"text": payload})
+
+    # --- parar la música (antes que cerrar app y que apagar la PC) ---
+    if re.search(rf"\b(apaga|quita|para|deten|corta)(la|le|me)? {_MUSIC}\b", n):
+        return Command("do", lambda: pc.media_control("pausa"),
+                       action="media_control", args={"action": "pausa"})
 
     # --- abrir página web (antes que abrir app: detecta dominio o "página/sitio") ---
     if first in _OPEN_VERBS and len(words) > 1:
@@ -183,14 +210,15 @@ def parse(text: str) -> Command | None:
         return Command("do", pc.show_desktop, action="show_desktop")
 
     # --- abrir app ---
-    if first in _OPEN_VERBS and len(words) > 1:
+    names_app = first in ("abre", "abreme", "abrir", "cierra", "cerrar") or not _NOT_AN_APP.search(n)
+    if first in _OPEN_VERBS and len(words) > 1 and names_app:
         target = _clean_target(words[1:])
         if target:
             return Command("do", lambda t=target: pc.open_app(t),
                            action="open_app", args={"name": target})
 
     # --- cerrar app ---
-    if first in _CLOSE_VERBS and len(words) > 1:
+    if first in _CLOSE_VERBS and len(words) > 1 and names_app:
         target = _clean_target(words[1:])
         if target:
             return Command("do", lambda t=target: pc.close_app(t),
@@ -198,11 +226,11 @@ def parse(text: str) -> Command | None:
 
     # --- volumen ---
     if "volumen" in n or "sonido" in n:
-        m = re.search(r"\b(\d{1,3})\b", n)
+        m = re.search(r"\b(\d{1,3})\b", digits(n))
         if m and any(w in n for w in ("al", " a ", "en", "pon", "ponlo", "ajusta", "deja", "ciento")):
             return Command("do", lambda p=int(m.group(1)): pc.set_volume_percent(p),
                            action="set_volume_percent", args={"percent": int(m.group(1))})
-        if any(w in n for w in ("silencia", "silencio", "mutea", "mute", "mutealo")):
+        if any(w in n for w in ("silencia", "silencio", "mutea", "mute", "mutealo", "apaga", "quita")):
             return Command("do", lambda: pc.set_volume("silenciar"),
                            action="set_volume", args={"direction": "silenciar"})
         if any(w in n for w in ("sube", "subir", "aumenta", "mas", "arriba")):
@@ -211,6 +239,10 @@ def parse(text: str) -> Command | None:
         if any(w in n for w in ("baja", "bajar", "reduce", "menos", "abajo")):
             return Command("do", lambda: pc.set_volume("bajar"),
                            action="set_volume", args={"direction": "bajar"})
+    if re.search(rf"\b(sub\w*|pon\w*|baj\w*) {_MUSIC} mas (alt|fuerte|baj)", n):
+        up = "mas baj" not in n
+        return Command("do", lambda: pc.set_volume("subir" if up else "bajar"),
+                       action="set_volume", args={"direction": "subir" if up else "bajar"})
     if first in ("silencia", "silencio", "mutea", "muteate"):
         return Command("do", lambda: pc.set_volume("silenciar"),
                        action="set_volume", args={"direction": "silenciar"})
@@ -224,6 +256,9 @@ def parse(text: str) -> Command | None:
             or re.search(r"\b(anterior|previa|regresa)\b.*\b(cancion|tema|musica|pista)\b", n):
         return Command("do", lambda: pc.media_control("anterior"),
                        action="media_control", args={"action": "anterior"})
+    if re.search(r"\b(despausa|quita(le)? la pausa)\b", n):
+        return Command("do", lambda: pc.media_control("play"),
+                       action="media_control", args={"action": "play"})
     if any(p in n for p in ("pausa la musica", "pausa la cancion", "deten la musica",
                             "para la musica", "pausa")):
         return Command("do", lambda: pc.media_control("pausa"),
@@ -245,9 +280,9 @@ def parse(text: str) -> Command | None:
         return Command("do", pc.take_screenshot, action="take_screenshot")
 
     # --- sistema (sensibles: requieren confirmación) ---
-    if re.search(r"\bapag", n) and not re.search(r"\bapag\w* (la )?(luz|pantalla|monitor)", n):
+    if re.search(rf"\bapag\w*( {_PC}\b|[.!]*$)", n):
         return Command("confirm", pc.shutdown_pc, action="shutdown_pc")
-    if re.search(r"\breinici", n):
+    if re.search(rf"\breinici\w*( {_PC}\b|[.!]*$)", n):
         return Command("confirm", pc.restart_pc, action="restart_pc")
     if re.search(r"\b(suspende|suspender|duerme|hiberna)\b", n):
         return Command("confirm", pc.sleep_pc, action="sleep_pc")

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEO · Panel</title>
+<style>
+:root{--bg:#0b0c16;--surface:#12142a;--raised:#1a1d3a;--line:#272b52;--text:#f0f1ff;--muted:#a3a8d0;--accent:#bd93f9;
+--good:#5b8def;--bad:#ff5555;--unseen:#7d88b8;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:24px 20px 80px}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:20px}
+h1{font-size:20px;margin:0;margin-right:auto}h2{font-size:16px;margin:0 0 4px}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+button,input,select{font:inherit;color:inherit;background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:7px 12px}
+button{cursor:pointer}button:hover{border-color:var(--accent)}
+nav button{background:none;border-color:transparent}nav button[aria-selected=true]{background:var(--raised);border-color:var(--line)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+section[hidden]{display:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;overflow-x:auto}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.tiles .card{margin:0}.tiles b{display:block;font-size:26px;font-weight:600;line-height:1.3}
+.dim{color:var(--muted);font-size:13px}p{margin:0 0 10px}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-weight:500;color:var(--muted);font-size:13px}
+th,td{padding:8px 10px 8px 0;border-top:1px solid var(--line);vertical-align:top}thead th{border:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted);margin:6px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+svg{display:block;width:100%;min-width:640px;height:auto}svg text{fill:var(--muted);font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.row label{display:grid;gap:3px;font-size:13px;color:var(--muted)}
+.row input{color:var(--text)}.grow{flex:1 1 220px}.grow input{width:100%}
+.rate{white-space:nowrap}.rate button{padding:3px 9px}.rate button[aria-pressed=true]{border-color:var(--accent);background:#2a2350}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--muted);white-space:nowrap}
+.tag.bad{border-color:var(--bad);color:#ffb3b3}
+#tip{position:fixed;pointer-events:none;background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;white-space:pre-line;z-index:9}
+#say{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--raised);border:1px solid var(--accent);border-radius:10px;padding:10px 16px;max-width:90vw}
+[hidden]{display:none!important}
+</style></head><body><main>
+<header><h1>NEO</h1><nav role="tablist" id="tabs"></nav></header>
+<section id="use"></section><section id="history" hidden></section><section id="study" hidden></section>
+<section id="classes" hidden></section>
+</main><div id="tip" hidden></div><div id="say" role="status" hidden></div>
+<script src="/panel.js"></script></body></html>

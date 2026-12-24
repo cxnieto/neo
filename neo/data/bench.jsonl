@@ -1,0 +1,60 @@
+{"text": "sube el volumen", "intent": "volume_up"}
+{"text": "bájale un poco al volumen", "intent": "volume_down"}
+{"text": "pon el volumen al treinta", "intent": "volume_set"}
+{"text": "silencia todo", "intent": "mute"}
+{"text": "siguiente canción", "intent": "media_next"}
+{"text": "vuelve a la canción anterior", "intent": "media_previous"}
+{"text": "pausa la música", "intent": "media_pause"}
+{"text": "sigue con la música", "intent": "media_play"}
+{"text": "que suene más fuerte", "intent": "volume_up"}
+{"text": "salta esta canción", "intent": "media_next"}
+{"text": "quita el sonido", "intent": "mute"}
+{"text": "pon la música más alto", "intent": "volume_up"}
+{"text": "apaga la música", "intent": "media_pause"}
+{"text": "haz una captura de pantalla", "intent": "screenshot"}
+{"text": "muestra el escritorio", "intent": "show_desktop"}
+{"text": "¿qué hora es?", "intent": "time"}
+{"text": "¿qué día es hoy?", "intent": "date"}
+{"text": "¿qué hora es, por favor?", "intent": "time"}
+{"text": "abre Spotify", "intent": "open_app"}
+{"text": "abre el navegador", "intent": "open_app"}
+{"text": "abre Visual Studio Code", "intent": "open_app"}
+{"text": "ábreme Discord", "intent": "open_app"}
+{"text": "cierra Spotify", "intent": "close_app"}
+{"text": "cierra el bloc de notas", "intent": "close_app"}
+{"text": "abre youtube punto com", "intent": "open_url"}
+{"text": "busca en internet quién ganó el mundial", "intent": "web_search"}
+{"text": "busca el archivo del informe de redes", "intent": "search_files"}
+{"text": "¿cómo está el clima en Panamá?", "intent": "weather"}
+{"text": "¿va a llover hoy?", "intent": "weather"}
+{"text": "recuerda que mi profesor de redes se llama Luis", "intent": "remember"}
+{"text": "recuérdame en diez minutos sacar la comida", "intent": "reminder"}
+{"text": "escribe nos vemos mañana", "intent": "type_text"}
+{"text": "bloquea la computadora", "intent": "lock_pc"}
+{"text": "suspende la computadora", "intent": "sleep_pc"}
+{"text": "apaga la computadora", "intent": "power_off"}
+{"text": "reinicia la computadora", "intent": "restart"}
+{"text": "¿qué ves en la pantalla?", "intent": "look_screen"}
+{"text": "baja el volumen, porfa", "intent": "volume_down"}
+{"text": "¿qué tengo que entregar esta semana?", "intent": "agenda"}
+{"text": "¿cuándo es el parcial de bases de datos?", "intent": "agenda"}
+{"text": "anota que el parcial de redes es el viernes", "intent": "agenda"}
+{"text": "¿qué exámenes tengo este mes?", "intent": "agenda"}
+{"text": "¿qué dice mi PDF sobre normalización?", "intent": "documents"}
+{"text": "busca en mis apuntes qué es una clave foránea", "intent": "documents"}
+{"text": "¿cómo estás?", "intent": "other"}
+{"text": "cuéntame un dato curioso", "intent": "other"}
+{"text": "explícame qué es una red neuronal", "intent": "other"}
+{"text": "¿por qué el cielo es azul?", "intent": "other"}
+{"text": "¿cómo se apaga un incendio de aceite?", "intent": "other"}
+{"text": "dame una idea para un videojuego corto", "intent": "other"}
+{"text": "¿cuánto es quince por ocho?", "intent": "other"}
+{"text": "traduce buenos días al inglés", "intent": "other"}
+{"text": "¿qué me recomiendas para dormir mejor?", "intent": "other"}
+{"text": "abre Spotify y baja el volumen", "intent": "other"}
+{"text": "abre... Visual Studio Code", "intent": "open_app"}
+{"text": "busca en internet... el precio de una tarjeta gráfica", "intent": "web_search"}
+{"text": "pon el volumen... al cincuenta", "intent": "volume_set"}
+{"text": "cuéntame... qué hace un compilador", "intent": "other"}
+{"text": "¿cuándo es... el parcial de estadística?", "intent": "agenda"}
+{"text": "escribe... mañana llego tarde", "intent": "type_text"}

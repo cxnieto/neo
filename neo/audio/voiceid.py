@@ -6,34 +6,20 @@ from pathlib import Path
 import numpy as np
 
 from neo import config
+from neo.audio import voiceprint
 
 log = logging.getLogger("neo.voiceid")
 
-_ENCODER = None  # VoiceEncoder perezoso (carga torch: pesado)
 _PROFILE: np.ndarray | None = None
 _PROFILE_LOADED = False
 
 
-def _encoder():
-    global _ENCODER
-    if _ENCODER is None:
-        from resemblyzer import VoiceEncoder
-
-        _ENCODER = VoiceEncoder(verbose=False)
-    return _ENCODER
-
-
 def _embed(audio: np.ndarray) -> np.ndarray | None:
-    """Embedding de voz de un audio float32 mono a 16 kHz."""
+    """Huella de voz de un audio float32 mono a 16 kHz."""
     try:
-        from resemblyzer import preprocess_wav
-
-        wav = preprocess_wav(audio.astype(np.float32), source_sr=config.SAMPLE_RATE)
-        if wav.size == 0:
-            return None
-        return _encoder().embed_utterance(wav)
+        return voiceprint.embed(audio)
     except Exception:  # noqa: BLE001
-        log.exception("Error calculando el embedding de voz")
+        log.exception("Error calculando la huella de voz")
         return None
 
 
@@ -87,13 +73,14 @@ def score(audio: np.ndarray) -> float | None:
 
 
 def is_owner(audio: np.ndarray) -> bool:
-    """¿La voz es de Mr. C? Sin perfil, respeta VOICEID_FAIL_OPEN."""
+    """¿La voz es de Mr. C? Sin perfil, respeta VOICEID_FAIL_OPEN. Con perfil, si la
+    comprobación falla la respuesta es no: un error no puede autorizar apagar la PC."""
     if not config.VOICEID_ENABLED:
         return True
-    s = score(audio)
-    if s is None:
+    if not has_profile():
         return config.VOICEID_FAIL_OPEN
-    return s >= config.VOICEID_THRESHOLD
+    s = score(audio)
+    return s is not None and s >= config.VOICEID_THRESHOLD
 
 
 def reset() -> None:

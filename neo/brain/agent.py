@@ -8,7 +8,8 @@ from typing import Any
 from neo import safety
 from neo.memory import learning
 from neo.system import pc_control as pc
-from neo.text import join_es, normalize
+from neo.system import web
+from neo.text import join_es, normalize, strip_courtesy
 
 log = logging.getLogger("neo.agent")
 
@@ -18,7 +19,7 @@ _COMPOUND_HINTS = (" y ", " e ", " luego", " despues", " tambien", " ademas", ",
 
 
 def looks_compound(text: str) -> bool:
-    t = " " + normalize(text) + " "
+    t = " " + normalize(strip_courtesy(text)) + " "
     return any(h in t for h in _COMPOUND_HINTS)
 
 
@@ -44,7 +45,7 @@ def _media_phrase(args: dict[str, Any]) -> str:
 
 # Registro de acciones: nombre -> handler que la ejecuta + frase para el resumen.
 # Los nombres deben coincidir con los de tools.TOOLS.
-ACTIONS: dict[str, dict[str, Callable[[dict[str, Any]], str]]] = {
+ACTIONS: dict[str, dict[str, Any]] = {
     "open_app": {
         "run": lambda a: pc.open_app(str(a.get("name", ""))),
         "phrase": lambda a: f"abrir {a.get('name', 'la app')}",
@@ -81,6 +82,19 @@ ACTIONS: dict[str, dict[str, Callable[[dict[str, Any]], str]]] = {
         "run": lambda a: pc.show_desktop(),
         "phrase": lambda a: "mostrar el escritorio",
     },
+    # Las que informan ("says"): su resultado es la respuesta, no un "listo".
+    "search_files": {
+        "run": lambda a: pc.search_files(str(a.get("query", ""))), "says": True,
+        "phrase": lambda a: f"buscar el archivo {a.get('query', '')}",
+    },
+    "get_weather": {
+        "run": lambda a: web.weather(str(a.get("city", ""))), "says": True,
+        "phrase": lambda a: "consultar el clima",
+    },
+    "web_search": {
+        "run": lambda a: web.web_search(str(a.get("query", ""))), "says": True,
+        "phrase": lambda a: f"buscar en internet {a.get('query', '')}",
+    },
     "lock_pc": {"run": lambda a: pc.lock_pc(), "phrase": lambda a: "bloquear la PC"},
     "sleep_pc": {"run": lambda a: pc.sleep_pc(), "phrase": lambda a: "suspender la PC"},
     "shutdown_pc": {"run": lambda a: pc.shutdown_pc(), "phrase": lambda a: "apagar la PC"},
@@ -97,9 +111,13 @@ class Step:
 @dataclass
 class Plan:
     steps: list[Step]
+    failed: bool = False
 
     def tier(self) -> str:
         return safety.plan_tier([s.name for s in self.steps])
+
+    def only_informs(self) -> bool:
+        return all(ACTIONS.get(s.name, {}).get("says") for s in self.steps)
 
     def summary(self) -> str:
         phrases = [
@@ -113,20 +131,26 @@ class Plan:
 
     def execute(self) -> str:
         done: list[str] = []
+        said: list[str] = []
+        self.failed = False
         for s in self.steps:
             spec = ACTIONS.get(s.name)
             if spec is None:
                 continue
             try:
-                spec["run"](s.args)
+                result = spec["run"](s.args)
                 safety.audit("EXEC", s.name, confirmed=True, outcome="ok", args=s.args)
-                done.append(spec["phrase"](s.args))
+                if spec.get("says"):
+                    said.append(result)
+                else:
+                    done.append(spec["phrase"](s.args))
             except Exception as exc:  # noqa: BLE001
+                self.failed = True
                 safety.audit("EXEC", s.name, confirmed=True, outcome=f"error: {exc}", args=s.args)
                 done.append(f"no pude {spec['phrase'](s.args)} ({exc})")
-        if not done:
-            return "No había nada que hacer, Mr. C."
-        return "Listo: " + join_es(done) + "."
+        if done:
+            said.insert(0, "Listo: " + join_es(done) + ".")
+        return " ".join(said) or "No había nada que hacer, Mr. C."
 
 
 @dataclass
@@ -161,10 +185,10 @@ def propose(brain: Any, text: str) -> AgentResult:
     return AgentResult(speech=(content or "").strip() or None, plan=Plan(steps))
 
 
-def propose_stream(brain: Any, text: str) -> AgentResult:
+def propose_stream(brain: Any, text: str, stop: Callable[[], bool] = lambda: False) -> AgentResult:
     """Como :func:`propose`, pero la conversación llega como frases en streaming."""
     try:
-        sentences, calls = brain.propose_stream(text, learning.hints_for(text))
+        sentences, calls = brain.propose_stream(text, learning.hints_for(text), stop)
     except Exception:  # noqa: BLE001
         log.exception("Error consultando al cerebro en modo agente")
         return AgentResult(speech="No pude procesar eso, Mr. C.")

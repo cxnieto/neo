@@ -1,0 +1,192 @@
+{"text": "tírame el discord ahí", "intent": "open_app"}
+{"text": "necesito la calculadora un momento", "intent": "open_app"}
+{"text": "ponme a correr blender", "intent": "open_app"}
+{"text": "abre el whatsapp de escritorio", "intent": "open_app"}
+{"text": "échame a andar el steam", "intent": "open_app"}
+{"text": "abrir paint", "intent": "open_app"}
+{"text": "chao con el chrome", "intent": "close_app"}
+{"text": "ya cierra eso de word", "intent": "close_app"}
+{"text": "mátame el discord que me distrae", "intent": "close_app"}
+{"text": "saca el spotify de ahí", "intent": "close_app"}
+{"text": "cierra la aplicación que está abierta", "intent": "close_app"}
+{"text": "bye steam, ciérralo", "intent": "close_app"}
+{"text": "métete a la página de itch.io", "intent": "open_url"}
+{"text": "quiero entrar a stackoverflow.com", "intent": "open_url"}
+{"text": "ponme la web de la uip", "intent": "open_url"}
+{"text": "abre outlook punto com", "intent": "open_url"}
+{"text": "vamos a la página de epic games", "intent": "open_url"}
+{"text": "ábreme el sitio de canva", "intent": "open_url"}
+{"text": "búscame a cómo está el euro", "intent": "web_search"}
+{"text": "mira en google qué películas estrenan", "intent": "web_search"}
+{"text": "averíguame quién es el alcalde", "intent": "web_search"}
+{"text": "quiero que busques ofertas de monitores en internet", "intent": "web_search"}
+{"text": "dale una googleada a los síntomas de la gripe", "intent": "web_search"}
+{"text": "busca letras de canciones de rubén blades", "intent": "web_search"}
+{"text": "dónde quedó el documento de la beca", "intent": "search_files"}
+{"text": "mira a ver si encuentras el pdf del recibo", "intent": "search_files"}
+{"text": "búscame en la compu la carpeta de fotos", "intent": "search_files"}
+{"text": "no encuentro el archivo del examen, ubícalo", "intent": "search_files"}
+{"text": "rastrea el word de la monografía", "intent": "search_files"}
+{"text": "qué se hizo el archivo de ayer, búscalo", "intent": "search_files"}
+{"text": "será que llueve ahorita", "intent": "weather"}
+{"text": "cómo pinta el día allá afuera", "intent": "weather"}
+{"text": "está haciendo mucho calor en santiago", "intent": "weather"}
+{"text": "me llevo sombrilla o no", "intent": "weather"}
+{"text": "cómo amanece mañana el tiempo", "intent": "weather"}
+{"text": "a cuántos grados estamos", "intent": "weather"}
+{"text": "ponle más duro", "intent": "volume_up"}
+{"text": "casi no se escucha", "intent": "volume_up"}
+{"text": "dale más arriba al sonido", "intent": "volume_up"}
+{"text": "súbele un chin", "intent": "volume_up"}
+{"text": "échale volumen", "intent": "volume_up"}
+{"text": "más recio", "intent": "volume_up"}
+{"text": "ta muy duro, bájale", "intent": "volume_down"}
+{"text": "un poquito menos de volumen", "intent": "volume_down"}
+{"text": "ponlo suavecito", "intent": "volume_down"}
+{"text": "me va a dejar sordo, baja eso", "intent": "volume_down"}
+{"text": "bájale dos rayitas", "intent": "volume_down"}
+{"text": "menos fuerte por favor", "intent": "volume_down"}
+{"text": "pónmelo en cuarenta", "intent": "volume_set"}
+{"text": "volumen a setenta por ciento", "intent": "volume_set"}
+{"text": "déjalo en 5 de volumen", "intent": "volume_set"}
+{"text": "que el sonido esté a la mitad", "intent": "volume_set"}
+{"text": "el audio al cien por ciento", "intent": "volume_set"}
+{"text": "fija el volumen en doce", "intent": "volume_set"}
+{"text": "cállalo", "intent": "mute"}
+{"text": "que no suene nada", "intent": "mute"}
+{"text": "quítale el audio", "intent": "mute"}
+{"text": "modo silencioso", "intent": "mute"}
+{"text": "shhh, sin ruido la pc", "intent": "mute"}
+{"text": "apágale el sonido a esto", "intent": "mute"}
+{"text": "esa no, la que sigue", "intent": "media_next"}
+{"text": "cámbiala", "intent": "media_next"}
+{"text": "pásale a otra", "intent": "media_next"}
+{"text": "dale next", "intent": "media_next"}
+{"text": "no quiero esta canción, otra", "intent": "media_next"}
+{"text": "skip", "intent": "media_next"}
+{"text": "esa de atrás ponla de nuevo", "intent": "media_previous"}
+{"text": "devuélvela a la que estaba antes", "intent": "media_previous"}
+{"text": "échale para atrás una canción", "intent": "media_previous"}
+{"text": "la de antes estaba mejor, ponla", "intent": "media_previous"}
+{"text": "regrésate a la otra canción", "intent": "media_previous"}
+{"text": "pon la pista de antes", "intent": "media_previous"}
+{"text": "párale ahí a la música", "intent": "media_pause"}
+{"text": "aguanta la canción", "intent": "media_pause"}
+{"text": "stop a la música", "intent": "media_pause"}
+{"text": "espérate, pausa eso", "intent": "media_pause"}
+{"text": "detenme el video", "intent": "media_pause"}
+{"text": "para un momento lo que suena", "intent": "media_pause"}
+{"text": "síguele con la música", "intent": "media_play"}
+{"text": "ya, que continúe el video", "intent": "media_play"}
+{"text": "ponle play otra vez", "intent": "media_play"}
+{"text": "arranca la música de nuevo", "intent": "media_play"}
+{"text": "despausa", "intent": "media_play"}
+{"text": "sigue reproduciendo", "intent": "media_play"}
+{"text": "tírale una foto a la pantalla", "intent": "screenshot"}
+{"text": "necesito un pantallazo de esto", "intent": "screenshot"}
+{"text": "hazme un print screen", "intent": "screenshot"}
+{"text": "captúrame lo que tengo abierto", "intent": "screenshot"}
+{"text": "guarda la imagen de lo que está en pantalla", "intent": "screenshot"}
+{"text": "sácame un screenshot", "intent": "screenshot"}
+{"text": "qué me está saliendo aquí en la pantalla", "intent": "look_screen"}
+{"text": "échale un ojo a mi pantalla", "intent": "look_screen"}
+{"text": "léeme eso que salió", "intent": "look_screen"}
+{"text": "qué es ese aviso que apareció en la ventana", "intent": "look_screen"}
+{"text": "puedes ver lo que tengo en pantalla", "intent": "look_screen"}
+{"text": "dime qué dice ese error", "intent": "look_screen"}
+{"text": "qué horas tenemos", "intent": "time"}
+{"text": "ya qué hora es", "intent": "time"}
+{"text": "dame la hora porfa", "intent": "time"}
+{"text": "me puedes decir la hora", "intent": "time"}
+{"text": "cómo vamos de hora", "intent": "time"}
+{"text": "tienes hora", "intent": "time"}
+{"text": "a qué fecha estamos", "intent": "date"}
+{"text": "qué día es este", "intent": "date"}
+{"text": "hoy es qué día", "intent": "date"}
+{"text": "recuérdame qué fecha es hoy", "intent": "date"}
+{"text": "qué número es hoy del mes", "intent": "date"}
+{"text": "estamos en jueves o viernes", "intent": "date"}
+{"text": "grábate que mi cumpleaños es en mayo", "intent": "remember"}
+{"text": "para que sepas, no como mariscos, recuérdalo", "intent": "remember"}
+{"text": "ten en mente que trabajo desde casa", "intent": "remember"}
+{"text": "guarda que mi jefe se llama rogelio", "intent": "remember"}
+{"text": "que te quede claro que prefiero el tema oscuro, memorízalo", "intent": "remember"}
+{"text": "acuérdate que tengo dos gatos", "intent": "remember"}
+{"text": "échame un aviso en quince minutos", "intent": "reminder"}
+{"text": "que no se me pase la pastilla de las ocho, avísame", "intent": "reminder"}
+{"text": "dentro de una hora me dices que salga", "intent": "reminder"}
+{"text": "ponme el despertador a las seis", "intent": "reminder"}
+{"text": "mañana temprano recuérdame pagar la luz", "intent": "reminder"}
+{"text": "alarma en tres minutos", "intent": "reminder"}
+{"text": "escríbeme ahí ya voy llegando", "intent": "type_text"}
+{"text": "pon en el texto saludos cordiales", "intent": "type_text"}
+{"text": "teclea hola a todos", "intent": "type_text"}
+{"text": "ve escribiendo lo que te dicto", "intent": "type_text"}
+{"text": "escribe en la barra panamá oeste", "intent": "type_text"}
+{"text": "digita cero cinco siete", "intent": "type_text"}
+{"text": "ya me voy, apágala", "intent": "power_off"}
+{"text": "apaga esta vaina", "intent": "power_off"}
+{"text": "puedes apagarte ya", "intent": "power_off"}
+{"text": "dale off a la computadora", "intent": "power_off"}
+{"text": "me voy a dormir, apaga la máquina", "intent": "power_off"}
+{"text": "quiero que apagues la laptop", "intent": "power_off"}
+{"text": "dale un reset a la compu", "intent": "restart"}
+{"text": "vuelve a prender la pc desde cero", "intent": "restart"}
+{"text": "reiníciame esto", "intent": "restart"}
+{"text": "la pc está pegada, reiníciala", "intent": "restart"}
+{"text": "necesito un reinicio del windows", "intent": "restart"}
+{"text": "reboot por favor", "intent": "restart"}
+{"text": "qué tal te va", "intent": "other"}
+{"text": "échame un cuento corto", "intent": "other"}
+{"text": "cómo se llama la capital de perú", "intent": "other"}
+{"text": "ayúdame a redactar un correo para mi profesor", "intent": "other"}
+{"text": "qué es más pesado, un kilo de plumas o de hierro", "intent": "other"}
+{"text": "por qué suena el trueno", "intent": "other"}
+{"text": "cómo se apaga un incendio de aceite", "intent": "other"}
+{"text": "qué es un sistema operativo", "intent": "other"}
+{"text": "cuánto mide la torre eiffel", "intent": "other"}
+{"text": "dame nombres para un perro", "intent": "other"}
+{"text": "qué música me recomiendas para estudiar", "intent": "other"}
+{"text": "cómo subo de nivel en marvel rivals", "intent": "other"}
+{"text": "qué significa volumen de ventas", "intent": "other"}
+{"text": "cuándo es buena hora para hacer ejercicio", "intent": "other"}
+{"text": "explícame qué es un puntero", "intent": "other"}
+{"text": "cómo hago para recordar mejor las cosas", "intent": "other"}
+{"text": "a qué se dedica un ingeniero de datos", "intent": "other"}
+{"text": "sabes bailar", "intent": "other"}
+{"text": "me siento cansado hoy", "intent": "other"}
+{"text": "quién tiene más mundiales", "intent": "other"}
+{"text": "para qué sirve el botón de bloqueo de mayúsculas", "intent": "other"}
+{"text": "escríbeme un cuento de terror", "intent": "other"}
+{"text": "qué tan lejos está la luna", "intent": "other"}
+{"text": "cómo cierro sesión en gmail desde el celular", "intent": "other"}
+{"text": "cuál fue el clima del jurásico", "intent": "other"}
+{"text": "qué pasó con las torres gemelas", "intent": "other"}
+{"text": "cuánto es la raíz de ciento cuarenta y cuatro", "intent": "other"}
+{"text": "dime un trabalenguas", "intent": "other"}
+{"text": "cómo se escribe gigante", "intent": "other"}
+{"text": "qué opinas de mi idea de juego", "intent": "other"}
+{"text": "me ayudas a decidir qué estudiar", "intent": "other"}
+{"text": "por qué bostezamos", "intent": "other"}
+{"text": "cuál es el sonido más fuerte registrado", "intent": "other"}
+{"text": "quién pintó la noche estrellada", "intent": "other"}
+{"text": "cómo se reinicia un iphone", "intent": "other"}
+{"text": "qué es una captura en programación", "intent": "other"}
+{"text": "minimízame todo", "intent": "show_desktop"}
+{"text": "quiero ver los iconos del escritorio", "intent": "show_desktop"}
+{"text": "escóndeme las ventanas", "intent": "show_desktop"}
+{"text": "regresa al escritorio", "intent": "show_desktop"}
+{"text": "saca todo de la pantalla", "intent": "show_desktop"}
+{"text": "deja solo el escritorio", "intent": "show_desktop"}
+{"text": "bloquéala que salgo", "intent": "lock_pc"}
+{"text": "deja bloqueada la compu", "intent": "lock_pc"}
+{"text": "bloquea la pantalla ya", "intent": "lock_pc"}
+{"text": "activa el bloqueo", "intent": "lock_pc"}
+{"text": "bloquea windows", "intent": "lock_pc"}
+{"text": "que nadie use la compu, bloquéala", "intent": "lock_pc"}
+{"text": "ponme la compu a descansar", "intent": "sleep_pc"}
+{"text": "activa la suspensión", "intent": "sleep_pc"}
+{"text": "que se duerma la pc", "intent": "sleep_pc"}
+{"text": "pasa a reposo", "intent": "sleep_pc"}
+{"text": "suspéndela", "intent": "sleep_pc"}
+{"text": "mándala a hibernar", "intent": "sleep_pc"}

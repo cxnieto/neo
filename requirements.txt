@@ -1,21 +1,38 @@
-ollama==0.6.2
-groq==1.4.0
+# Voice
 faster-whisper==1.2.1
 sounddevice==0.5.5
-numpy==2.4.6
-python-dotenv==1.2.2
 webrtcvad-wheels==2.0.14
+edge-tts==7.2.8
+av==17.0.1          # decodes edge-tts MP3 (backup voice)
+numpy==2.4.6
+
+# Brain
+ollama==0.6.2
+onnxruntime==1.32.0
+tokenizers==0.23.3
+
+# My other projects, each pinned to one commit
+intent-router @ https://github.com/cxnieto/intent-router/archive/7c58eb93ed6262848de10204a4515ffc8c254d28.zip
+durable-agent @ https://github.com/cxnieto/durable-agent/archive/b32e8b37786333d407c951d62ab1861f77d09b69.zip
+toolgate @ https://github.com/cxnieto/toolgate/archive/a7a970ac6a3a00319df7f85a6b5f156bafa8b190.zip
+cited-rag @ https://github.com/cxnieto/cited-rag/archive/1117ad4c412c1d833a01ed4656fe1070e2aec702.zip
+study-tutor @ https://github.com/cxnieto/study-tutor/archive/f4ccb5f1ac9a91419745e7ce20ab989d2fa9f426.zip
+class-scribe @ https://github.com/cxnieto/class-scribe/archive/5b9097d42da0dcc23d2f1dddc4f42ee155d3baf8.zip
+llm-relay @ https://github.com/cxnieto/llm-relay/archive/841874b25f72fb283bda183a0d69b9f347e15876.zip
+
+# Panel
+fastapi==0.168.4
+uvicorn==0.58.0
+httpx==0.29.0
+pypdf==7.4.2
+fsrs==6.3.4
+
+# Desktop
+python-dotenv==1.2.2
 pystray==0.19.5
 pillow==12.1.0
 customtkinter==5.2.2
-pycaw==20251023
-comtypes==1.4.16
-edge-tts==7.2.8
-av==17.0.1          # decodifica el MP3 de edge-tts (respaldo de voz)
-requests==2.34.2    # acceso a internet (clima Open-Meteo, búsqueda DuckDuckGo)
-psutil==7.2.2       # proactividad: estado de batería
-resemblyzer==0.1.4  # identificación del hablante (voiceprint; arrastra torch/librosa)
-
-# Solo para STT en GPU NVIDIA (CUDA 12). Omitir si usas CPU.
-nvidia-cublas-cu12==12.9.2.10
-nvidia-cudnn-cu12==9.23.0.39
+psutil==7.2.2
+requests==2.34.2    # weather (Open-Meteo) and web search (DuckDuckGo)
+pycaw==20251023; sys_platform == "win32"
+comtypes==1.4.16; sys_platform == "win32"

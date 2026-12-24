@@ -1,23 +1,16 @@
 # Handoff
 
-## State (2026-12-01, v1.2.0)
-Rediseño visual completo y entrada escrita. Tests: 160 verdes (+1 skip en Linux).
-- `neo/ui/render.py`: orbe (núcleo iridiscente + HUD) y `brand_mark()` (logo/icono). Puro numpy+Pillow.
-- `neo/ui/orb.py`: `appearance()` (movimiento) + `Orb` (30 fps, fundido entre estados, no dibuja oculto).
-- `neo/audio/levels.py`: nivel de mic (listener) y de voz (tts) para que el orbe reaccione.
-- `neo/ui/window.py`: barra lateral + chat + entrada de texto; `Assistant.submit_text()`.
-- `neo/ui/overlay.py`: isla arriba de la pantalla con subtítulos en vivo.
-- `neo/ui/tray.py`: icono de bandeja cambia con el estado.
-- `tools/make_assets.py` → neo.ico, img/banner.png, img/neo-logo.png, img/neo-states.gif.
-- `build.ps1`: assets + PyInstaller + piper/voices/.env a dist\NEO en un paso.
-- Brand board en Figma: https://www.figma.com/design/jxgI8yKrIEKsAGYYO1A9BZ
+## State (2026-12-24, v2.0.0b1, branch v2)
+Los 8 hitos de NEO 2.0 están en código. Probado con sustitutos, y el .exe y el instalador bajo Wine.
+Router medido en GitHub Actions (110/192 contra 71/192). En la PC real no se ha medido nada: ni latencia ni PDF.
 
-## Next
-1. Prueba física en Windows: `python main.py`, mirar orbe, overlay ("Neo, muestra el overlay"), entrada escrita, icono de bandeja.
-2. Captura real de la ventana en Windows para reemplazar img/neo-ui.png (la actual se generó en Linux con Inter).
-3. Video demo de 60 s; cliente MCP; modelo de wake word dedicado.
+## Next (en la PC de Mr. C)
+1. `python -m neo --setup --console`, luego `python -m neo.selftest`.
+2. `python -m neo.bench record` y `run`: primera línea base de latencia.
+3. `python evals/routing.py --router --own`: el router ya está en `on`; si pierde con tu voz, ROUTER_MODE=shadow.
+4. Volver a tomar img/neo-ui.png y capturar el panel con datos reales.
 
 ## Context
 - Confirmaciones HIGH solo por voz (un "confirmo" escrito se rechaza a propósito).
-- tests: `.venv\Scripts\python -m pytest -q`.
-- git commit falla si el mensaje lleva " / ".
+- Rutas: BASE_DIR es el programa; DATA_DIR los datos (raíz del repo, o %LOCALAPPDATA%\\NEO instalado).
+- Repos propios fijados por commit en requirements.txt; cited-rag y class-scribe apuntan a ramas con PR pendiente.
