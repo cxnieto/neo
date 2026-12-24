@@ -149,8 +149,9 @@ except Exception as exc:  # noqa: BLE001
 
 # ---------------------------------------------------------------- voz (Piper)
 section("Voz (Piper) — sintetiza sin reproducir audio")
-piper_ok = Path(config.PIPER_EXE).exists() and Path(config.PIPER_VOICE).exists()
-check(piper_ok, "Piper y la voz presentes", "falta piper.exe o la voz (.onnx)", warn=True)
+missing = [p for p in (config.PIPER_EXE, config.PIPER_VOICE, config.PIPER_VOICE + ".json") if not Path(p).exists()]
+piper_ok = not missing
+check(piper_ok, "Piper y la voz presentes", f"falta {', '.join(missing)}; corre: python -m neo --setup", warn=True)
 if piper_ok:
     import time
 

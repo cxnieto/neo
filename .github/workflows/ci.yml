@@ -61,6 +61,11 @@ jobs:
           Start-Sleep 5
           if (Test-Path "$app\NEO.exe") { throw "The program is still there" }
           if (-not (Test-Path "$data\mine.txt")) { throw "Uninstalling deleted the user's data" }
+      - name: Download the real voice and speak
+        run: >
+          python -c "from pathlib import Path; from neo import config, setup; from neo.audio.tts import PiperProcess;
+          print(setup.piper(lambda *_: None)); p = PiperProcess(Path(config.PIPER_EXE), Path(config.PIPER_VOICE));
+          p.start(); pcm, rate = p.synth('Hola, ya puedo hablar.'); p.close(); assert pcm.size > rate / 2"
       - uses: actions/upload-artifact@v4
         with:
           name: NEO-Setup

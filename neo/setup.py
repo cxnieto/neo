@@ -31,7 +31,7 @@ PIPER = ("https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_
          "f3c58906402b24f3a96d92145f58acba6d86c9b5db896d207f78dc80811efcea")
 _VOICE = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/es/es_MX/ald/medium/es_MX-ald-medium.onnx"
 VOICE = {".onnx": (_VOICE, "019b3803293c93e34a206dd2e53a3889209a514e786fd7144f7b70196c579b63"),
-         ".onnx.json": (_VOICE + ".json", "5a71498158e04afc8099bfd019c7e87c68eb9d042505a2b1a87e5c1ac2b1a61d")}
+         ".onnx.json": (_VOICE + ".json", "efab736e62e5321dd5d063d1b46e63c59ce655419816355b81d025c1a8d6b03c")}
 _PYPI = "https://files.pythonhosted.org/packages/"
 CUDA = {
     "cublas64_12.dll": (_PYPI + "20/e2/fc9a0e985249d873150276d5afb02e39a66817fedbf1a385724393e505ed/"
@@ -62,7 +62,7 @@ def download(url: str, sha: str, target: Path, progress: Progress, name: str) ->
                 done += len(block)
                 progress(f"{name}: {done >> 20} de {total >> 20} MB", done / total if total else -1)
         if digest.hexdigest() != sha:
-            raise RuntimeError(f"{name}: el archivo llegó distinto al esperado; no lo uso")
+            raise RuntimeError(f"{name}: {target.name} llegó distinto al esperado; no lo uso")
         part.replace(target)
     finally:
         part.unlink(missing_ok=True)
@@ -82,7 +82,7 @@ def piper(progress: Progress) -> str:
         if not path.exists():
             if not path.name.startswith("es_MX-ald-medium."):
                 raise RuntimeError(f"Tu .env pide otra voz y no está: {path}")
-            download(url, sha, path, progress, "Voz (es-MX)")
+            download(url, sha, path, progress, "Voz (es-MX)" if suffix == ".onnx" else "Voz (ajustes)")
     return "Voz lista"
 
 
