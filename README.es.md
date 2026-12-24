@@ -9,7 +9,7 @@
 ![CI](https://github.com/cxnieto/neo/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-NEO corre **entero en tu PC, sin nube ni claves de API**. Escucha de forma continua,
+NEO corre **en tu PC, sin claves de API**. La nube está apagada salvo que la actives. Escucha de forma continua,
 se activa con "Neo, …", transcribe con Whisper, piensa con un LLM local y **responde en
 voz alta mientras todavía está pensando**. Controla la PC, recuerda cosas de ti, lee la
 pantalla y vive en la bandeja del sistema con un HUD opcional.
@@ -29,39 +29,52 @@ pantalla y vive en la bandeja del sistema con un HUD opcional.
 
 ```mermaid
 flowchart LR
-    mic([Micrófono]) --> vad[VAD<br/>webrtcvad]
-    vad --> stt[STT<br/>faster-whisper · GPU]
-    stt --> wake{"¿Dijo<br/>'Neo'?"}
-    wake -- no --> drop([se ignora])
-    wake -- sí --> router{¿Orden simple?}
-    router -- sí --> regex[Intents<br/>regex · ~0 ms]
-    router -- "no / compuesta" --> llm[LLM<br/>Ollama qwen2.5 · en VRAM]
-    llm -- tool-calls --> plan[Plan + confirmación<br/>por voz]
-    llm -- conversación --> split[Frases en<br/>streaming]
-    regex --> safety[Niveles de riesgo<br/>LOW · CONFIRM · HIGH]
-    plan --> safety
-    safety --> pc[Control de la PC<br/>apps · volumen · música · sistema]
-    split --> tts[Piper TTS<br/>proceso persistente]
-    pc --> tts
+    mic([Micrófono]) --> vad[VAD<br/>300 ms]
+    vad --> stt[Whisper]
+    stt --> route{¿Qué es?}
+    route -- orden simple --> do[PC, agenda, memoria]
+    route -- "mis archivos" --> rag[study-tutor + cited-rag<br/>cada frase comprobada]
+    route -- lo demás --> llm[Ollama qwen2.5]
+    llm -- quiere actuar --> gate[toolgate + niveles de riesgo]
+    gate --> do
+    do --> tts[Piper]
+    llm -- conversa --> tts
+    rag --> tts
     tts --> spk([Altavoces])
-    spk -. "barge-in" .-> vad
+    subgraph worker [Proceso de fondo]
+        jobs[durable-agent<br/>class-scribe] --> db[(neo.db)]
+        db --> panel[Panel web<br/>127.0.0.1:8020]
+    end
+    route -. cada turno .-> db
 ```
 
-**Híbrido a propósito.** Las órdenes simples ("Neo, sube el volumen") las resuelven
-reglas deterministas al instante, sin pasar por el LLM. Solo lo compuesto o abierto va
-al agente, que propone un plan, lo lee en voz alta y espera un "sí" antes de actuar.
+**Trabaja durante el silencio.** Lo más lento de un asistente de voz es esperar a que termines. NEO transcribe y
+decide a los 300 ms de silencio. Una orden segura y completa ("sube el volumen") se cumple ahí mismo. Lo demás se
+prepara, pero no se dice ni se hace hasta los 600 ms; si sigues hablando, el borrador se tira.
 
-**Voz en streaming.** La respuesta del LLM se corta en frases mientras llegan los
-tokens. La frase 1 suena mientras la 2 todavía se genera y se sintetiza: oyes a NEO tras
-la primera frase, no tras la respuesta completa. Piper corre como un único proceso vivo,
-así la voz se carga una sola vez.
+**Dos procesos.** La voz nunca espera al panel, a una grabación de clase ni a un PDF que se está indexando.
+
+**Hecho con mis otros proyectos**, cada uno fijado a un commit:
+
+| Proyecto | Qué hace en NEO |
+|---|---|
+| [intent-router](https://github.com/cxnieto/intent-router) | Reconoce órdenes simples sin LLM. Empieza en modo sombra: solo opina |
+| [toolgate](https://github.com/cxnieto/toolgate) | Decide si lo que propone el LLM se hace, pide tu sí o se niega |
+| [durable-agent](https://github.com/cxnieto/durable-agent) | Los trabajos largos siguen tras una caída o un apagado, sin repetir pasos |
+| [study-tutor](https://github.com/cxnieto/study-tutor) + [cited-rag](https://github.com/cxnieto/cited-rag) | Leen tus PDF, Word y PowerPoint; responden con la página, o dicen que no está |
+| [class-scribe](https://github.com/cxnieto/class-scribe) | Convierte la grabación de una clase en entregas por confirmar |
+| [llm-relay](https://github.com/cxnieto/llm-relay) | Nube opcional, con tope diario de gasto |
+| [evalgate](https://github.com/cxnieto/evalgate) | El CI falla si NEO entiende las órdenes peor que antes |
 
 ## Qué hace
 
 | Área | Qué hace NEO |
 |---|---|
 | Voz | Escucha continua (VAD), wake word, barge-in (di "Neo" para interrumpirlo) |
-| Cerebro | Modelo de Ollama fijo en VRAM, contexto acotado, respaldo opcional a Groq |
+| Cerebro | Modelo de Ollama fijo en VRAM, contexto acotado. Nube opcional que solo recibe tu pregunta |
+| Estudio | "¿Qué entrego esta semana?", "¿cuándo es el parcial?", "¿qué dicen mis apuntes sobre normalización?" con la página |
+| Clases | Sube una grabación al panel, revisa las entregas que encontró y expórtalas como `.ics` |
+| Panel | Historial, latencia por etapa, errores, órdenes por día y ✓/✗ para decir si NEO acertó |
 | Control de la PC | Abrir/cerrar apps (índice del menú Inicio), volumen, multimedia, dictado, URLs, buscar archivos, bloquear/suspender/reiniciar/apagar |
 | Agente | Planes de varios pasos desde una frase, confirmados por voz y aprendidos de ejemplos aprobados |
 | Memoria | Hechos de largo plazo, historial entre sesiones, alias ("cuando diga el navegador, abre Brave") |
@@ -101,68 +114,37 @@ Cada acción tiene un nivel de riesgo (fuente única en `neo/safety.py`):
 - **Freno de pánico:** "Neo, detente" cancela lo pendiente.
 - **Auditoría:** cada acción ejecutada queda en `audit.log`; el texto dictado se redacta.
 
-## Estructura
-
-```
-neo/
-├── app.py            arranque: Assistant + ventana + bandeja
-├── assistant.py      flujo de voz y decisiones (sin GUI, con tests)
-├── config.py         configuración desde .env
-├── metrics.py        latencia por turno → neo.log + latency.csv
-├── safety.py         niveles de riesgo, palabras de confirmación, auditoría
-├── proactive.py      monitores en segundo plano (batería, recordatorios, pantalla)
-├── text.py           normalización, listas en español, cortador de frases
-├── audio/            listener (VAD) · stt (Whisper) · tts (cadena Piper) · voiceid
-├── brain/            llm (Ollama/Groq) · agent (planes) · intents (reglas) · persona · tools
-├── memory/           facts · conversation · learning · reminders (SQLite)
-├── system/           pc_control · app_launcher · vision · web
-└── ui/               window · tray · orb (movimiento) · render (píxeles) · overlay · theme
-tools/make_assets.py  logo, neo.ico, banner y GIF con el mismo renderer de la app
-tests/                suite unittest, corre en cualquier SO (fakes de Ollama, Piper y audio)
-```
-
-Tus datos (`.env`, `piper/`, `voices/`, `*.db`, logs, `personality.json`) siguen en la
-raíz del proyecto, fuera del paquete: una instalación existente no pierde nada.
-
-## Requisitos
-
-- Windows 10/11, Python 3.12; GPU NVIDIA recomendada (en CPU funciona, más lento).
-- [Ollama](https://ollama.com) con el modelo: `ollama pull qwen2.5:7b-instruct`
-- Visión opcional: `ollama pull moondream`
-- **Piper**: `piper\piper.exe` y la voz `voices\es_MX-ald-medium.onnx` (+ `.onnx.json`),
-  de las releases de Piper y de `rhasspy/piper-voices` en Hugging Face.
-
 ## Instalación
+
+Necesitas Windows 10/11 y [Ollama](https://ollama.com). Se recomienda una GPU NVIDIA; con CPU funciona, más lento.
+
+**Instalador.** Se crea con `build.ps1` o se baja de los artefactos del CI. Instala para tu usuario, sin permisos de
+administrador, y luego descarga la voz, los modelos y, si tienes GPU NVIDIA, sus librerías. No está firmado: Windows
+SmartScreen mostrará un aviso.
+
+**Desde el código.**
 
 ```powershell
 git clone https://github.com/cxnieto/neo.git
 Set-Location neo
 py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt   # las 2 líneas nvidia-*-cu12 son solo para GPU
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -m neo --setup --console   # voz, modelos, librerías de GPU y router
 ```
+
+Desde el código, tus datos (`.env`, bases, voces, logs) quedan en la raíz del proyecto, fuera de git. Instalado,
+viven en `%LOCALAPPDATA%\NEO`; actualizar o desinstalar no los borra.
 
 ## Ejecutar
 
 ```powershell
-.\.venv\Scripts\python.exe main.py            # o: python -m neo
-.\.venv\Scripts\python.exe main.py --hidden   # arranca en la bandeja
-.\.venv\Scripts\python.exe -m neo.selftest    # revisa Ollama, Piper y el ruteo sin micrófono
+.\.venv\Scripts\python.exe -m neo            # --hidden lo abre en la bandeja
+.\.venv\Scripts\python.exe -m neo.selftest   # revisa Ollama, Piper y el ruteo sin micrófono
+pwsh .\build.ps1                              # dist\NEO y, con Inno Setup 6, el instalador
 ```
 
-Ejecutable propio en `dist\NEO\NEO.exe` (assets, PyInstaller y carpetas de datos en un paso):
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\build.ps1          # -Clean para reconstruir todo
-```
-
-Arranque con Windows:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install_autostart.ps1            # instalar
-powershell -ExecutionPolicy Bypass -File .\install_autostart.ps1 -Uninstall # quitar
-```
+El panel está en <http://127.0.0.1:8020>. Solo escucha en tu PC y rechaza peticiones de otras páginas.
 
 ## Ejemplos
 
@@ -178,20 +160,32 @@ powershell -ExecutionPolicy Bypass -File .\install_autostart.ps1 -Uninstall # qu
 - **Voz / overlay / visión:** "Neo, aprende mi voz" · "Neo, activa el overlay" · "Neo, vigila la pantalla"
 - **Sistema:** "Neo, apaga la PC" → "confirmo"
 
-## Latencia
+## Mediciones
 
-Cada turno registra cuánto tardó cada etapa, contando desde que terminas de hablar:
+Toda cifra sale de un comando de este repositorio.
 
-| Campo | Qué mide |
-|---|---|
-| `stt_ms` | transcripción de Whisper |
-| `llm_first_ms` | primera frase (o resultado de la orden) lista |
-| `first_audio_ms` | primer sonido en los altavoces: la latencia que percibes |
-| `total_ms` | NEO terminó de hablar |
+**Latencia: sin medir todavía.** La meta es una mediana menor a un segundo, desde el final de tu voz hasta el primer
+sonido. No se publica ninguna cifra hasta que salga de una PC real con una voz real:
 
 ```powershell
-.\.venv\Scripts\python.exe -m neo.metrics    # p50 / p90 por ruta (regex, agent, chat)
+.\.venv\Scripts\python.exe -m neo.bench record   # lees 60 frases, unos 10 minutos
+.\.venv\Scripts\python.exe -m neo.bench run      # escribe bench\results\
 ```
+
+**Entender órdenes** (`python evals/routing.py`, 2026-12-24, 192 frases escritas por un LLM, no de uso real, y que no
+se usan para entrenar): solo con reglas, 68 aciertos, 11 acciones equivocadas y 148 que pasan al LLM (35 de ellas
+debían pasar). El router entrenado aún no se ha medido aquí.
+
+**Qué cuenta como acierto.** Que una acción no falle no prueba que era la que pediste. El panel separa las dos cosas:
+cómo terminó es automático; si acertó es solo lo que marcas con ✓ o ✗.
+
+## Límites
+
+- Probado con sustitutos y audio sintético. Falta medir Whisper, qwen2.5 y Piper juntos en una PC real.
+- Las preguntas sobre tus archivos pueden pasar de un segundo: cada frase se comprueba antes de decirla.
+- `class-scribe` se salta entregas; nada llega al calendario sin tu sí.
+- El calendario es un archivo `.ics`, no una conexión en vivo.
+- Los audios de tus órdenes se guardan 30 días, solo en tu PC. `KEEP_AUDIO_DAYS=0` lo apaga.
 
 ## Configuración clave
 
@@ -207,7 +201,9 @@ Cada turno registra cuánto tardó cada etapa, contando desde que terminas de ha
 | `AGENT_ENABLED` | `1` | Agente con planes confirmados; `0` = solo reglas + charla |
 | `BARGEIN_ENABLED` | `1` | Interrumpir a NEO diciendo "Neo" (mejor con audífonos) |
 | `FOLLOWUP_SECONDS` | `0` | Segundos para seguir hablando sin repetir "Neo" |
-| `BRAIN_FALLBACK_GROQ` | `1` | Usar Groq si Ollama falla y hay `GROQ_API_KEY` |
+| `EARLY_SILENCE_MS` / `SILENCE_MS` | `300` / `600` | Cuándo empieza a decidir y cuándo da tu turno por cerrado |
+| `ROUTER_MODE` | `shadow` | `off`, `shadow` (solo opina) u `on` |
+| `CLOUD_ENABLED` | `0` | Preguntar a la nube si Ollama falla, hasta `CLOUD_DAILY_USD` al día |
 
 Todas las opciones comentadas: [`.env.example`](.env.example).
 
@@ -218,24 +214,9 @@ Todas las opciones comentadas: [`.env.example`](.env.example).
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-Cubren intents, planes del agente, el turno completo del asistente (ruteo,
-confirmación, pánico, streaming, barge-in), el cliente de Ollama (keep-alive, historial
-acotado, respaldo), la cadena de Piper (con un Piper falso), memoria, seguridad y la
-animación del orbe. Corren en Linux en CI.
-
-## Roadmap
-
-- [x] Bucle de voz local: VAD, wake word, Whisper, Piper
-- [x] Ruteo híbrido: reglas para lo simple, agente con planes confirmados
-- [x] Memoria, aprendizaje, personalidad en datos, visión, proactividad, internet
-- [x] Seguridad: niveles, confirmación estricta, huella de voz, auditoría, pánico
-- [x] Respuestas en streaming, Piper persistente, métricas de latencia por turno
-- [x] Rediseño visual: orbe reactivo, overlay tipo isla, entrada escrita, icono de bandeja por estado
-- [x] Build en un paso (`build.ps1`)
-- [ ] Video demo de 60 segundos
-- [ ] Cliente MCP para que el agente use herramientas externas (calendario, Spotify)
-- [ ] Modelo de wake word dedicado para liberar la GPU de Whisper siempre activo
+No necesitan micrófono, GPU ni modelos. El CI las corre en Linux y Windows; después crea el instalador, lo instala,
+revisa el programa, lo actualiza y lo desinstala.
 
 ## Licencia
 
-MIT — ver [LICENSE](LICENSE).
+MIT, ver [LICENSE](LICENSE). Código y modelos de terceros: [THIRD_PARTY.md](THIRD_PARTY.md).

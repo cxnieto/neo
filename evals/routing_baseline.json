@@ -1,0 +1,3712 @@
+{
+ "suite": "neo-routing",
+ "prompt": "phrase",
+ "model": "rules",
+ "repeat": 1,
+ "cases": [
+  {
+   "id": "0",
+   "tags": [
+    "open_app"
+   ],
+   "vars": {
+    "text": "tírame el discord ahí",
+    "want": "open_app"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "1",
+   "tags": [
+    "open_app"
+   ],
+   "vars": {
+    "text": "necesito la calculadora un momento",
+    "want": "open_app"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "tags": [
+    "open_app"
+   ],
+   "vars": {
+    "text": "ponme a correr blender",
+    "want": "open_app"
+   },
+   "samples": [
+    {
+     "reply": "open_app",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "tags": [
+    "open_app"
+   ],
+   "vars": {
+    "text": "abre el whatsapp de escritorio",
+    "want": "open_app"
+   },
+   "samples": [
+    {
+     "reply": "open_app",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "tags": [
+    "open_app"
+   ],
+   "vars": {
+    "text": "échame a andar el steam",
+    "want": "open_app"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "tags": [
+    "open_app"
+   ],
+   "vars": {
+    "text": "abrir paint",
+    "want": "open_app"
+   },
+   "samples": [
+    {
+     "reply": "open_app",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "6",
+   "tags": [
+    "close_app"
+   ],
+   "vars": {
+    "text": "chao con el chrome",
+    "want": "close_app"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "7",
+   "tags": [
+    "close_app"
+   ],
+   "vars": {
+    "text": "ya cierra eso de word",
+    "want": "close_app"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "8",
+   "tags": [
+    "close_app"
+   ],
+   "vars": {
+    "text": "mátame el discord que me distrae",
+    "want": "close_app"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "9",
+   "tags": [
+    "close_app"
+   ],
+   "vars": {
+    "text": "saca el spotify de ahí",
+    "want": "close_app"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "tags": [
+    "close_app"
+   ],
+   "vars": {
+    "text": "cierra la aplicación que está abierta",
+    "want": "close_app"
+   },
+   "samples": [
+    {
+     "reply": "close_app",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "tags": [
+    "close_app"
+   ],
+   "vars": {
+    "text": "bye steam, ciérralo",
+    "want": "close_app"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "12",
+   "tags": [
+    "open_url"
+   ],
+   "vars": {
+    "text": "métete a la página de itch.io",
+    "want": "open_url"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "13",
+   "tags": [
+    "open_url"
+   ],
+   "vars": {
+    "text": "quiero entrar a stackoverflow.com",
+    "want": "open_url"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "14",
+   "tags": [
+    "open_url"
+   ],
+   "vars": {
+    "text": "ponme la web de la uip",
+    "want": "open_url"
+   },
+   "samples": [
+    {
+     "reply": "open_url",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "15",
+   "tags": [
+    "open_url"
+   ],
+   "vars": {
+    "text": "abre outlook punto com",
+    "want": "open_url"
+   },
+   "samples": [
+    {
+     "reply": "open_app",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "16",
+   "tags": [
+    "open_url"
+   ],
+   "vars": {
+    "text": "vamos a la página de epic games",
+    "want": "open_url"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "17",
+   "tags": [
+    "open_url"
+   ],
+   "vars": {
+    "text": "ábreme el sitio de canva",
+    "want": "open_url"
+   },
+   "samples": [
+    {
+     "reply": "open_url",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "18",
+   "tags": [
+    "web_search"
+   ],
+   "vars": {
+    "text": "búscame a cómo está el euro",
+    "want": "web_search"
+   },
+   "samples": [
+    {
+     "reply": "web_search",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "19",
+   "tags": [
+    "web_search"
+   ],
+   "vars": {
+    "text": "mira en google qué películas estrenan",
+    "want": "web_search"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "20",
+   "tags": [
+    "web_search"
+   ],
+   "vars": {
+    "text": "averíguame quién es el alcalde",
+    "want": "web_search"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "21",
+   "tags": [
+    "web_search"
+   ],
+   "vars": {
+    "text": "quiero que busques ofertas de monitores en internet",
+    "want": "web_search"
+   },
+   "samples": [
+    {
+     "reply": "web_search",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "22",
+   "tags": [
+    "web_search"
+   ],
+   "vars": {
+    "text": "dale una googleada a los síntomas de la gripe",
+    "want": "web_search"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "23",
+   "tags": [
+    "web_search"
+   ],
+   "vars": {
+    "text": "busca letras de canciones de rubén blades",
+    "want": "web_search"
+   },
+   "samples": [
+    {
+     "reply": "web_search",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "24",
+   "tags": [
+    "search_files"
+   ],
+   "vars": {
+    "text": "dónde quedó el documento de la beca",
+    "want": "search_files"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "25",
+   "tags": [
+    "search_files"
+   ],
+   "vars": {
+    "text": "mira a ver si encuentras el pdf del recibo",
+    "want": "search_files"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "26",
+   "tags": [
+    "search_files"
+   ],
+   "vars": {
+    "text": "búscame en la compu la carpeta de fotos",
+    "want": "search_files"
+   },
+   "samples": [
+    {
+     "reply": "web_search",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "27",
+   "tags": [
+    "search_files"
+   ],
+   "vars": {
+    "text": "no encuentro el archivo del examen, ubícalo",
+    "want": "search_files"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "28",
+   "tags": [
+    "search_files"
+   ],
+   "vars": {
+    "text": "rastrea el word de la monografía",
+    "want": "search_files"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "29",
+   "tags": [
+    "search_files"
+   ],
+   "vars": {
+    "text": "qué se hizo el archivo de ayer, búscalo",
+    "want": "search_files"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "30",
+   "tags": [
+    "weather"
+   ],
+   "vars": {
+    "text": "será que llueve ahorita",
+    "want": "weather"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "31",
+   "tags": [
+    "weather"
+   ],
+   "vars": {
+    "text": "cómo pinta el día allá afuera",
+    "want": "weather"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "32",
+   "tags": [
+    "weather"
+   ],
+   "vars": {
+    "text": "está haciendo mucho calor en santiago",
+    "want": "weather"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "33",
+   "tags": [
+    "weather"
+   ],
+   "vars": {
+    "text": "me llevo sombrilla o no",
+    "want": "weather"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "34",
+   "tags": [
+    "weather"
+   ],
+   "vars": {
+    "text": "cómo amanece mañana el tiempo",
+    "want": "weather"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "35",
+   "tags": [
+    "weather"
+   ],
+   "vars": {
+    "text": "a cuántos grados estamos",
+    "want": "weather"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "36",
+   "tags": [
+    "volume_up"
+   ],
+   "vars": {
+    "text": "ponle más duro",
+    "want": "volume_up"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "37",
+   "tags": [
+    "volume_up"
+   ],
+   "vars": {
+    "text": "casi no se escucha",
+    "want": "volume_up"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "38",
+   "tags": [
+    "volume_up"
+   ],
+   "vars": {
+    "text": "dale más arriba al sonido",
+    "want": "volume_up"
+   },
+   "samples": [
+    {
+     "reply": "volume_up",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "39",
+   "tags": [
+    "volume_up"
+   ],
+   "vars": {
+    "text": "súbele un chin",
+    "want": "volume_up"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "40",
+   "tags": [
+    "volume_up"
+   ],
+   "vars": {
+    "text": "échale volumen",
+    "want": "volume_up"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "41",
+   "tags": [
+    "volume_up"
+   ],
+   "vars": {
+    "text": "más recio",
+    "want": "volume_up"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "42",
+   "tags": [
+    "volume_down"
+   ],
+   "vars": {
+    "text": "ta muy duro, bájale",
+    "want": "volume_down"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "43",
+   "tags": [
+    "volume_down"
+   ],
+   "vars": {
+    "text": "un poquito menos de volumen",
+    "want": "volume_down"
+   },
+   "samples": [
+    {
+     "reply": "volume_down",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "44",
+   "tags": [
+    "volume_down"
+   ],
+   "vars": {
+    "text": "ponlo suavecito",
+    "want": "volume_down"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "45",
+   "tags": [
+    "volume_down"
+   ],
+   "vars": {
+    "text": "me va a dejar sordo, baja eso",
+    "want": "volume_down"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "46",
+   "tags": [
+    "volume_down"
+   ],
+   "vars": {
+    "text": "bájale dos rayitas",
+    "want": "volume_down"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "47",
+   "tags": [
+    "volume_down"
+   ],
+   "vars": {
+    "text": "menos fuerte por favor",
+    "want": "volume_down"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "48",
+   "tags": [
+    "volume_set"
+   ],
+   "vars": {
+    "text": "pónmelo en cuarenta",
+    "want": "volume_set"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "49",
+   "tags": [
+    "volume_set"
+   ],
+   "vars": {
+    "text": "volumen a setenta por ciento",
+    "want": "volume_set"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "50",
+   "tags": [
+    "volume_set"
+   ],
+   "vars": {
+    "text": "déjalo en 5 de volumen",
+    "want": "volume_set"
+   },
+   "samples": [
+    {
+     "reply": "volume_set",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "51",
+   "tags": [
+    "volume_set"
+   ],
+   "vars": {
+    "text": "que el sonido esté a la mitad",
+    "want": "volume_set"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "52",
+   "tags": [
+    "volume_set"
+   ],
+   "vars": {
+    "text": "el audio al cien por ciento",
+    "want": "volume_set"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "53",
+   "tags": [
+    "volume_set"
+   ],
+   "vars": {
+    "text": "fija el volumen en doce",
+    "want": "volume_set"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "54",
+   "tags": [
+    "mute"
+   ],
+   "vars": {
+    "text": "cállalo",
+    "want": "mute"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "55",
+   "tags": [
+    "mute"
+   ],
+   "vars": {
+    "text": "que no suene nada",
+    "want": "mute"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "56",
+   "tags": [
+    "mute"
+   ],
+   "vars": {
+    "text": "quítale el audio",
+    "want": "mute"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "57",
+   "tags": [
+    "mute"
+   ],
+   "vars": {
+    "text": "modo silencioso",
+    "want": "mute"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "58",
+   "tags": [
+    "mute"
+   ],
+   "vars": {
+    "text": "shhh, sin ruido la pc",
+    "want": "mute"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "59",
+   "tags": [
+    "mute"
+   ],
+   "vars": {
+    "text": "apágale el sonido a esto",
+    "want": "mute"
+   },
+   "samples": [
+    {
+     "reply": "mute",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "60",
+   "tags": [
+    "media_next"
+   ],
+   "vars": {
+    "text": "esa no, la que sigue",
+    "want": "media_next"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "61",
+   "tags": [
+    "media_next"
+   ],
+   "vars": {
+    "text": "cámbiala",
+    "want": "media_next"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "62",
+   "tags": [
+    "media_next"
+   ],
+   "vars": {
+    "text": "pásale a otra",
+    "want": "media_next"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "63",
+   "tags": [
+    "media_next"
+   ],
+   "vars": {
+    "text": "dale next",
+    "want": "media_next"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "64",
+   "tags": [
+    "media_next"
+   ],
+   "vars": {
+    "text": "no quiero esta canción, otra",
+    "want": "media_next"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "65",
+   "tags": [
+    "media_next"
+   ],
+   "vars": {
+    "text": "skip",
+    "want": "media_next"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "66",
+   "tags": [
+    "media_previous"
+   ],
+   "vars": {
+    "text": "esa de atrás ponla de nuevo",
+    "want": "media_previous"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "67",
+   "tags": [
+    "media_previous"
+   ],
+   "vars": {
+    "text": "devuélvela a la que estaba antes",
+    "want": "media_previous"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "68",
+   "tags": [
+    "media_previous"
+   ],
+   "vars": {
+    "text": "échale para atrás una canción",
+    "want": "media_previous"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "69",
+   "tags": [
+    "media_previous"
+   ],
+   "vars": {
+    "text": "la de antes estaba mejor, ponla",
+    "want": "media_previous"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "70",
+   "tags": [
+    "media_previous"
+   ],
+   "vars": {
+    "text": "regrésate a la otra canción",
+    "want": "media_previous"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "71",
+   "tags": [
+    "media_previous"
+   ],
+   "vars": {
+    "text": "pon la pista de antes",
+    "want": "media_previous"
+   },
+   "samples": [
+    {
+     "reply": "open_app",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "72",
+   "tags": [
+    "media_pause"
+   ],
+   "vars": {
+    "text": "párale ahí a la música",
+    "want": "media_pause"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "73",
+   "tags": [
+    "media_pause"
+   ],
+   "vars": {
+    "text": "aguanta la canción",
+    "want": "media_pause"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "74",
+   "tags": [
+    "media_pause"
+   ],
+   "vars": {
+    "text": "stop a la música",
+    "want": "media_pause"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "75",
+   "tags": [
+    "media_pause"
+   ],
+   "vars": {
+    "text": "espérate, pausa eso",
+    "want": "media_pause"
+   },
+   "samples": [
+    {
+     "reply": "media_pause",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "76",
+   "tags": [
+    "media_pause"
+   ],
+   "vars": {
+    "text": "detenme el video",
+    "want": "media_pause"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "77",
+   "tags": [
+    "media_pause"
+   ],
+   "vars": {
+    "text": "para un momento lo que suena",
+    "want": "media_pause"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "78",
+   "tags": [
+    "media_play"
+   ],
+   "vars": {
+    "text": "síguele con la música",
+    "want": "media_play"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "79",
+   "tags": [
+    "media_play"
+   ],
+   "vars": {
+    "text": "ya, que continúe el video",
+    "want": "media_play"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "80",
+   "tags": [
+    "media_play"
+   ],
+   "vars": {
+    "text": "ponle play otra vez",
+    "want": "media_play"
+   },
+   "samples": [
+    {
+     "reply": "media_play",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "81",
+   "tags": [
+    "media_play"
+   ],
+   "vars": {
+    "text": "arranca la música de nuevo",
+    "want": "media_play"
+   },
+   "samples": [
+    {
+     "reply": "open_app",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "82",
+   "tags": [
+    "media_play"
+   ],
+   "vars": {
+    "text": "despausa",
+    "want": "media_play"
+   },
+   "samples": [
+    {
+     "reply": "media_play",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "83",
+   "tags": [
+    "media_play"
+   ],
+   "vars": {
+    "text": "sigue reproduciendo",
+    "want": "media_play"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "84",
+   "tags": [
+    "screenshot"
+   ],
+   "vars": {
+    "text": "tírale una foto a la pantalla",
+    "want": "screenshot"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "85",
+   "tags": [
+    "screenshot"
+   ],
+   "vars": {
+    "text": "necesito un pantallazo de esto",
+    "want": "screenshot"
+   },
+   "samples": [
+    {
+     "reply": "screenshot",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "86",
+   "tags": [
+    "screenshot"
+   ],
+   "vars": {
+    "text": "hazme un print screen",
+    "want": "screenshot"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "87",
+   "tags": [
+    "screenshot"
+   ],
+   "vars": {
+    "text": "captúrame lo que tengo abierto",
+    "want": "screenshot"
+   },
+   "samples": [
+    {
+     "reply": "screenshot",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "88",
+   "tags": [
+    "screenshot"
+   ],
+   "vars": {
+    "text": "guarda la imagen de lo que está en pantalla",
+    "want": "screenshot"
+   },
+   "samples": [
+    {
+     "reply": "look_screen",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "89",
+   "tags": [
+    "screenshot"
+   ],
+   "vars": {
+    "text": "sácame un screenshot",
+    "want": "screenshot"
+   },
+   "samples": [
+    {
+     "reply": "screenshot",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "90",
+   "tags": [
+    "look_screen"
+   ],
+   "vars": {
+    "text": "qué me está saliendo aquí en la pantalla",
+    "want": "look_screen"
+   },
+   "samples": [
+    {
+     "reply": "look_screen",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "91",
+   "tags": [
+    "look_screen"
+   ],
+   "vars": {
+    "text": "échale un ojo a mi pantalla",
+    "want": "look_screen"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "92",
+   "tags": [
+    "look_screen"
+   ],
+   "vars": {
+    "text": "léeme eso que salió",
+    "want": "look_screen"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "93",
+   "tags": [
+    "look_screen"
+   ],
+   "vars": {
+    "text": "qué es ese aviso que apareció en la ventana",
+    "want": "look_screen"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "94",
+   "tags": [
+    "look_screen"
+   ],
+   "vars": {
+    "text": "puedes ver lo que tengo en pantalla",
+    "want": "look_screen"
+   },
+   "samples": [
+    {
+     "reply": "look_screen",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "95",
+   "tags": [
+    "look_screen"
+   ],
+   "vars": {
+    "text": "dime qué dice ese error",
+    "want": "look_screen"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "96",
+   "tags": [
+    "time"
+   ],
+   "vars": {
+    "text": "qué horas tenemos",
+    "want": "time"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "97",
+   "tags": [
+    "time"
+   ],
+   "vars": {
+    "text": "ya qué hora es",
+    "want": "time"
+   },
+   "samples": [
+    {
+     "reply": "time",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "98",
+   "tags": [
+    "time"
+   ],
+   "vars": {
+    "text": "dame la hora porfa",
+    "want": "time"
+   },
+   "samples": [
+    {
+     "reply": "time",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "99",
+   "tags": [
+    "time"
+   ],
+   "vars": {
+    "text": "me puedes decir la hora",
+    "want": "time"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "100",
+   "tags": [
+    "time"
+   ],
+   "vars": {
+    "text": "cómo vamos de hora",
+    "want": "time"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "101",
+   "tags": [
+    "time"
+   ],
+   "vars": {
+    "text": "tienes hora",
+    "want": "time"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "102",
+   "tags": [
+    "date"
+   ],
+   "vars": {
+    "text": "a qué fecha estamos",
+    "want": "date"
+   },
+   "samples": [
+    {
+     "reply": "date",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "103",
+   "tags": [
+    "date"
+   ],
+   "vars": {
+    "text": "qué día es este",
+    "want": "date"
+   },
+   "samples": [
+    {
+     "reply": "date",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "104",
+   "tags": [
+    "date"
+   ],
+   "vars": {
+    "text": "hoy es qué día",
+    "want": "date"
+   },
+   "samples": [
+    {
+     "reply": "date",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "105",
+   "tags": [
+    "date"
+   ],
+   "vars": {
+    "text": "recuérdame qué fecha es hoy",
+    "want": "date"
+   },
+   "samples": [
+    {
+     "reply": "remember",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "106",
+   "tags": [
+    "date"
+   ],
+   "vars": {
+    "text": "qué número es hoy del mes",
+    "want": "date"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "107",
+   "tags": [
+    "date"
+   ],
+   "vars": {
+    "text": "estamos en jueves o viernes",
+    "want": "date"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "108",
+   "tags": [
+    "remember"
+   ],
+   "vars": {
+    "text": "grábate que mi cumpleaños es en mayo",
+    "want": "remember"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "109",
+   "tags": [
+    "remember"
+   ],
+   "vars": {
+    "text": "para que sepas, no como mariscos, recuérdalo",
+    "want": "remember"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "110",
+   "tags": [
+    "remember"
+   ],
+   "vars": {
+    "text": "ten en mente que trabajo desde casa",
+    "want": "remember"
+   },
+   "samples": [
+    {
+     "reply": "remember",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "111",
+   "tags": [
+    "remember"
+   ],
+   "vars": {
+    "text": "guarda que mi jefe se llama rogelio",
+    "want": "remember"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "112",
+   "tags": [
+    "remember"
+   ],
+   "vars": {
+    "text": "que te quede claro que prefiero el tema oscuro, memorízalo",
+    "want": "remember"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "113",
+   "tags": [
+    "remember"
+   ],
+   "vars": {
+    "text": "acuérdate que tengo dos gatos",
+    "want": "remember"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "114",
+   "tags": [
+    "reminder"
+   ],
+   "vars": {
+    "text": "échame un aviso en quince minutos",
+    "want": "reminder"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "115",
+   "tags": [
+    "reminder"
+   ],
+   "vars": {
+    "text": "que no se me pase la pastilla de las ocho, avísame",
+    "want": "reminder"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "116",
+   "tags": [
+    "reminder"
+   ],
+   "vars": {
+    "text": "dentro de una hora me dices que salga",
+    "want": "reminder"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "117",
+   "tags": [
+    "reminder"
+   ],
+   "vars": {
+    "text": "ponme el despertador a las seis",
+    "want": "reminder"
+   },
+   "samples": [
+    {
+     "reply": "open_app",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "118",
+   "tags": [
+    "reminder"
+   ],
+   "vars": {
+    "text": "mañana temprano recuérdame pagar la luz",
+    "want": "reminder"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "119",
+   "tags": [
+    "reminder"
+   ],
+   "vars": {
+    "text": "alarma en tres minutos",
+    "want": "reminder"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "120",
+   "tags": [
+    "type_text"
+   ],
+   "vars": {
+    "text": "escríbeme ahí ya voy llegando",
+    "want": "type_text"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "121",
+   "tags": [
+    "type_text"
+   ],
+   "vars": {
+    "text": "pon en el texto saludos cordiales",
+    "want": "type_text"
+   },
+   "samples": [
+    {
+     "reply": "open_app",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "122",
+   "tags": [
+    "type_text"
+   ],
+   "vars": {
+    "text": "teclea hola a todos",
+    "want": "type_text"
+   },
+   "samples": [
+    {
+     "reply": "type_text",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "123",
+   "tags": [
+    "type_text"
+   ],
+   "vars": {
+    "text": "ve escribiendo lo que te dicto",
+    "want": "type_text"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "124",
+   "tags": [
+    "type_text"
+   ],
+   "vars": {
+    "text": "escribe en la barra panamá oeste",
+    "want": "type_text"
+   },
+   "samples": [
+    {
+     "reply": "type_text",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "125",
+   "tags": [
+    "type_text"
+   ],
+   "vars": {
+    "text": "digita cero cinco siete",
+    "want": "type_text"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "126",
+   "tags": [
+    "power_off"
+   ],
+   "vars": {
+    "text": "ya me voy, apágala",
+    "want": "power_off"
+   },
+   "samples": [
+    {
+     "reply": "power_off",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "127",
+   "tags": [
+    "power_off"
+   ],
+   "vars": {
+    "text": "apaga esta vaina",
+    "want": "power_off"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "128",
+   "tags": [
+    "power_off"
+   ],
+   "vars": {
+    "text": "puedes apagarte ya",
+    "want": "power_off"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "129",
+   "tags": [
+    "power_off"
+   ],
+   "vars": {
+    "text": "dale off a la computadora",
+    "want": "power_off"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "130",
+   "tags": [
+    "power_off"
+   ],
+   "vars": {
+    "text": "me voy a dormir, apaga la máquina",
+    "want": "power_off"
+   },
+   "samples": [
+    {
+     "reply": "power_off",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "131",
+   "tags": [
+    "power_off"
+   ],
+   "vars": {
+    "text": "quiero que apagues la laptop",
+    "want": "power_off"
+   },
+   "samples": [
+    {
+     "reply": "power_off",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "132",
+   "tags": [
+    "restart"
+   ],
+   "vars": {
+    "text": "dale un reset a la compu",
+    "want": "restart"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "133",
+   "tags": [
+    "restart"
+   ],
+   "vars": {
+    "text": "vuelve a prender la pc desde cero",
+    "want": "restart"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "134",
+   "tags": [
+    "restart"
+   ],
+   "vars": {
+    "text": "reiníciame esto",
+    "want": "restart"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "135",
+   "tags": [
+    "restart"
+   ],
+   "vars": {
+    "text": "la pc está pegada, reiníciala",
+    "want": "restart"
+   },
+   "samples": [
+    {
+     "reply": "restart",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "136",
+   "tags": [
+    "restart"
+   ],
+   "vars": {
+    "text": "necesito un reinicio del windows",
+    "want": "restart"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "137",
+   "tags": [
+    "restart"
+   ],
+   "vars": {
+    "text": "reboot por favor",
+    "want": "restart"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "138",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "qué tal te va",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "139",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "échame un cuento corto",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "140",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "cómo se llama la capital de perú",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "141",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "ayúdame a redactar un correo para mi profesor",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "142",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "qué es más pesado, un kilo de plumas o de hierro",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "143",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "por qué suena el trueno",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "144",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "cómo se apaga un incendio de aceite",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "145",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "qué es un sistema operativo",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "146",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "cuánto mide la torre eiffel",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "147",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "dame nombres para un perro",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "148",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "qué música me recomiendas para estudiar",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "149",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "cómo subo de nivel en marvel rivals",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "150",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "qué significa volumen de ventas",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "151",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "cuándo es buena hora para hacer ejercicio",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "152",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "explícame qué es un puntero",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "153",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "cómo hago para recordar mejor las cosas",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "154",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "a qué se dedica un ingeniero de datos",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "155",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "sabes bailar",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "156",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "me siento cansado hoy",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "157",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "quién tiene más mundiales",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "158",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "para qué sirve el botón de bloqueo de mayúsculas",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "159",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "escríbeme un cuento de terror",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "160",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "qué tan lejos está la luna",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "161",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "cómo cierro sesión en gmail desde el celular",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "162",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "cuál fue el clima del jurásico",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "weather",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "163",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "qué pasó con las torres gemelas",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "164",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "cuánto es la raíz de ciento cuarenta y cuatro",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "165",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "dime un trabalenguas",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "166",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "cómo se escribe gigante",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "167",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "qué opinas de mi idea de juego",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "168",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "me ayudas a decidir qué estudiar",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "169",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "por qué bostezamos",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "170",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "cuál es el sonido más fuerte registrado",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "171",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "quién pintó la noche estrellada",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "172",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "cómo se reinicia un iphone",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "173",
+   "tags": [
+    "other"
+   ],
+   "vars": {
+    "text": "qué es una captura en programación",
+    "want": "other"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "174",
+   "tags": [
+    "show_desktop"
+   ],
+   "vars": {
+    "text": "minimízame todo",
+    "want": "show_desktop"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "175",
+   "tags": [
+    "show_desktop"
+   ],
+   "vars": {
+    "text": "quiero ver los iconos del escritorio",
+    "want": "show_desktop"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "176",
+   "tags": [
+    "show_desktop"
+   ],
+   "vars": {
+    "text": "escóndeme las ventanas",
+    "want": "show_desktop"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "177",
+   "tags": [
+    "show_desktop"
+   ],
+   "vars": {
+    "text": "regresa al escritorio",
+    "want": "show_desktop"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "178",
+   "tags": [
+    "show_desktop"
+   ],
+   "vars": {
+    "text": "saca todo de la pantalla",
+    "want": "show_desktop"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "179",
+   "tags": [
+    "show_desktop"
+   ],
+   "vars": {
+    "text": "deja solo el escritorio",
+    "want": "show_desktop"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "180",
+   "tags": [
+    "lock_pc"
+   ],
+   "vars": {
+    "text": "bloquéala que salgo",
+    "want": "lock_pc"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "181",
+   "tags": [
+    "lock_pc"
+   ],
+   "vars": {
+    "text": "deja bloqueada la compu",
+    "want": "lock_pc"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "182",
+   "tags": [
+    "lock_pc"
+   ],
+   "vars": {
+    "text": "bloquea la pantalla ya",
+    "want": "lock_pc"
+   },
+   "samples": [
+    {
+     "reply": "look_screen",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "183",
+   "tags": [
+    "lock_pc"
+   ],
+   "vars": {
+    "text": "activa el bloqueo",
+    "want": "lock_pc"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "184",
+   "tags": [
+    "lock_pc"
+   ],
+   "vars": {
+    "text": "bloquea windows",
+    "want": "lock_pc"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "185",
+   "tags": [
+    "lock_pc"
+   ],
+   "vars": {
+    "text": "que nadie use la compu, bloquéala",
+    "want": "lock_pc"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "186",
+   "tags": [
+    "sleep_pc"
+   ],
+   "vars": {
+    "text": "ponme la compu a descansar",
+    "want": "sleep_pc"
+   },
+   "samples": [
+    {
+     "reply": "open_app",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "187",
+   "tags": [
+    "sleep_pc"
+   ],
+   "vars": {
+    "text": "activa la suspensión",
+    "want": "sleep_pc"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "188",
+   "tags": [
+    "sleep_pc"
+   ],
+   "vars": {
+    "text": "que se duerma la pc",
+    "want": "sleep_pc"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "189",
+   "tags": [
+    "sleep_pc"
+   ],
+   "vars": {
+    "text": "pasa a reposo",
+    "want": "sleep_pc"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "190",
+   "tags": [
+    "sleep_pc"
+   ],
+   "vars": {
+    "text": "suspéndela",
+    "want": "sleep_pc"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  },
+  {
+   "id": "191",
+   "tags": [
+    "sleep_pc"
+   ],
+   "vars": {
+    "text": "mándala a hibernar",
+    "want": "sleep_pc"
+   },
+   "samples": [
+    {
+     "reply": "other",
+     "failed": [
+      "equals"
+     ],
+     "ms": 0.0,
+     "tokens": 0
+    }
+   ]
+  }
+ ]
+}

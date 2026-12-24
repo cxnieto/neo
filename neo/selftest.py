@@ -19,6 +19,7 @@ _tmp = tempfile.mkdtemp(prefix="neo_selftest_")
 os.environ["MEMORY_DB"] = str(Path(_tmp) / "memory.db")
 os.environ["LEARNING_DB"] = str(Path(_tmp) / "learning.db")
 os.environ["CONVERSATION_DB"] = str(Path(_tmp) / "conversation.db")
+os.environ["NEO_DB"] = str(Path(_tmp) / "neo.db")
 os.environ["METRICS_ENABLED"] = "0"
 os.environ["MEMORY_ENABLED"] = "1"
 os.environ["LEARNING_ENABLED"] = "1"
@@ -31,6 +32,7 @@ from neo import config
 from neo.brain import intents, persona
 from neo.memory import facts as memory
 from neo.memory import learning
+from neo.paths import DATA_DIR
 
 OK, WARN, FAIL = "[OK]  ", "[WARN]", "[FALLO]"
 _fails = 0
@@ -204,5 +206,5 @@ if _fails == 0:
     print("RESULTADO: sin fallos críticos. Revisa los [WARN] arriba.")
 else:
     print(f"RESULTADO: {_fails} fallo(s) crítico(s). Revisa los [FALLO] arriba.")
-print(f"Log detallado en: {logsetup.LOG_PATH}")
+print(f"Log detallado en: {DATA_DIR / logsetup.LOG_NAME}")
 print("(DBs temporales del test:", _tmp, ")")

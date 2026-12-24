@@ -4,10 +4,11 @@ from __future__ import annotations
 import queue
 import sys
 import threading
+import webbrowser
 
 import customtkinter as ctk
 
-from neo import config, logsetup
+from neo import config, logsetup, worker
 from neo.assistant import Assistant
 from neo.ui import tray as tray_ui
 from neo.ui.window import MainWindow
@@ -36,6 +37,8 @@ def main() -> None:
 
     def quit_app() -> None:
         assistant.stop()
+        if background is not None:
+            background.terminate()  # los trabajos a medias siguen la próxima vez
         tray.stop()
         root.after(0, window.destroy)
 
@@ -45,10 +48,12 @@ def main() -> None:
         is_paused=lambda: assistant.paused,
         on_overlay=lambda: root.after(0, lambda: window.set_overlay(not window.overlay_visible)),
         overlay_visible=lambda: window.overlay_visible,
+        on_panel=lambda: webbrowser.open(f"http://127.0.0.1:{config.PANEL_PORT}"),
         on_quit=quit_app,
     )
     threading.Thread(target=tray.run, name="neo-tray", daemon=True).start()
     assistant.start()
+    background = worker.spawn()
 
     if "--hidden" in sys.argv:
         window.hide()

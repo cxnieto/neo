@@ -1,64 +1,31 @@
 # -*- mode: python ; coding: utf-8 -*-
-from PyInstaller.utils.hooks import collect_all, collect_dynamic_libs
+# Builds dist\NEO. What is heavy or differs per PC (CUDA, Piper, models) is downloaded by neo.setup.
+from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_submodules
 
-datas = []
+datas = [("personality.json", "."), ("neo.ico", "."), ("LICENSE", "."), ("THIRD_PARTY.md", "."),
+         ("neo/policy.toml", "neo"), ("neo/data", "neo/data")]
+datas += collect_data_files("neo.panel", includes=["*.html", "*.js"])
 binaries = []
-hiddenimports = []
-tmp_ret = collect_all('customtkinter')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
-tmp_ret = collect_all('faster_whisper')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
-tmp_ret = collect_all('onnxruntime')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
-tmp_ret = collect_all('ctranslate2')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
-
-# DLLs CUDA (cublas/cudnn/cuda_nvrtc) que viajan como wheels nvidia-* y que
-# collect_all('ctranslate2') no arrastra. Se aplanan a la raiz del bundle
-# (destdir=".") para que queden en la ruta de busqueda de DLLs del bootloader.
-for _cuda_pkg in ('nvidia.cublas', 'nvidia.cudnn', 'nvidia.cuda_nvrtc'):
-    binaries += collect_dynamic_libs(_cuda_pkg, destdir='.')
-
+hiddenimports = collect_submodules("neo", filter=lambda name: name != "neo.selftest")
+for package in ("customtkinter", "faster_whisper", "ctranslate2", "onnxruntime", "sounddevice"):
+    d, b, h = collect_all(package)
+    datas += d
+    binaries += b
+    hiddenimports += h
+for package in ("intent_router", "durable_agent", "toolgate", "cited_rag", "study_tutor", "class_scribe",
+                "llm_relay", "uvicorn"):
+    hiddenimports += collect_submodules(package)
+    datas += collect_data_files(package)
 
 a = Analysis(
-    ['main.py'],
-    pathex=[],
+    ["main.py"],
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
-    hookspath=[],
-    hooksconfig={},
-    runtime_hooks=[],
-    excludes=[],
-    noarchive=False,
-    optimize=0,
+    excludes=["torch", "resemblyzer", "librosa", "scipy", "matplotlib", "nvidia", "pytest", "neo.selftest"],
 )
+# The GPU libraries come from neo.setup. Bundled, they would add more than 1 GB for every PC.
+a.binaries = [b for b in a.binaries if not b[0].lower().split("\\")[-1].startswith(("cublas", "cudnn", "nvrtc", "nvblas"))]
 pyz = PYZ(a.pure)
-
-exe = EXE(
-    pyz,
-    a.scripts,
-    [],
-    exclude_binaries=True,
-    name='NEO',
-    debug=False,
-    bootloader_ignore_signals=False,
-    strip=False,
-    upx=False,
-    console=False,
-    disable_windowed_traceback=False,
-    argv_emulation=False,
-    target_arch=None,
-    codesign_identity=None,
-    entitlements_file=None,
-    icon=['neo.ico'],
-)
-coll = COLLECT(
-    exe,
-    a.binaries,
-    a.datas,
-    strip=False,
-    upx=False,
-    upx_exclude=[],
-    name='NEO',
-)
+exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="NEO", console=False, upx=False, icon=["neo.ico"])
+coll = COLLECT(exe, a.binaries, a.datas, upx=False, name="NEO")

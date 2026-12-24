@@ -6,12 +6,11 @@ import os
 import shutil
 import subprocess
 import time
-from collections import deque
 from collections.abc import Callable, Iterator
 from typing import Any
 
 from neo import config
-from neo.brain import tools
+from neo.brain import cloud, tools
 from neo.memory import conversation
 from neo.memory import facts as memory
 from neo.text import SentenceSplitter
@@ -42,84 +41,86 @@ def _tool_calls(msg: Any) -> list[dict[str, Any]]:
     return calls
 
 
+def connect_ollama():
+    """Cliente de Ollama; lo arranca si hace falta. None si no hay forma."""
+    from ollama import Client
+
+    client = Client(host=config.OLLAMA_HOST)
+    if _alive(client):
+        return client
+
+    if config.OLLAMA_AUTOSTART:
+        _spawn_ollama()
+
+    # El servidor puede tardar en levantar (más aún recién iniciada la sesión).
+    for _ in range(20):
+        time.sleep(1.5)
+        if _alive(client):
+            return client
+    log.warning("Ollama no disponible tras varios intentos.")
+    return None
+
+
+def _alive(client) -> bool:
+    try:
+        client.list()
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _spawn_ollama() -> None:
+    exe = config.OLLAMA_EXE or shutil.which("ollama") or ""
+    if not exe or not os.path.exists(exe):
+        log.warning("No encontré ollama.exe para autoarrancar el cerebro local.")
+        return
+    try:
+        subprocess.Popen(
+            [exe, "serve"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=_CREATE_NO_WINDOW if os.name == "nt" else 0,
+        )
+        log.info("Ollama lanzado por NEO (modo offline).")
+    except Exception:  # noqa: BLE001
+        log.exception("No pude lanzar Ollama")
+
+
 class Brain:
     """Cerebro de NEO.
 
-    Piensa en local con Ollama. Si Ollama falla y hay clave de Groq, cae a Groq
-    (solo conversación, sin acciones). Tras cada ``ask`` deja en ``self.pending``
-    una acción sensible que espera confirmación verbal, o ``None``.
+    Piensa en local con Ollama. Solo si ``CLOUD_ENABLED`` está activo y Ollama falla,
+    pregunta a la nube por llm-relay, y le manda la pregunta y nada más: ni memoria, ni
+    historial, ni documentos.
 
-    El historial en RAM está acotado a ``HISTORY_TURNS`` turnos: así la latencia no
-    crece con la sesión y el system prompt nunca queda fuera de ``num_ctx``. El
-    historial completo sigue en ``conversation.db``.
+    El prompt se arma para que Ollama reutilice lo ya leído: el sistema no cambia entre
+    turnos, los ejemplos aprendidos van en el mensaje del usuario y el historial se recorta
+    por bloques (quitar un turno cada vez obligaría a releerlo entero cada vez).
+
+    Con ``hold()`` lo que se genere queda en borrador hasta ``commit()``; ``discard()`` lo
+    tira. Así NEO puede pensar mientras Mr. C quizá no terminó de hablar.
     """
 
     def __init__(self) -> None:
-        self.turns: deque[dict[str, str]] = deque(
-            conversation.load_recent(), maxlen=max(2, config.HISTORY_TURNS * 2)
-        )
+        self.turns: list[dict[str, str]] = list(conversation.load_recent())
         self.pending: tuple[Callable[[], str], str] | None = None
         self.backend = ""
+        self.trouble = ""  # por qué no hay cerebro local, dicho para Mr. C
+        self.documents: set[str] = set()  # respuestas del historial que salieron de sus archivos
 
+        self._draft: list[tuple[str, str]] | None = None
+        self._live: Any = None
         self._ollama = None
-        self._groq = None
+        self._cloud = cloud.Cloud() if cloud.available() else None
 
         if config.BRAIN_BACKEND in ("ollama", "auto"):
-            self._ollama = self._init_ollama()
-        if (config.BRAIN_BACKEND == "groq" or config.BRAIN_FALLBACK_GROQ) and config.GROQ_API_KEY:
-            self._groq = self._init_groq()
-
-        if self._ollama is None and self._groq is None:
-            raise RuntimeError(
-                "No hay cerebro disponible: Ollama no responde y no hay GROQ_API_KEY."
-            )
-        if self._ollama is not None:
+            self._ollama = connect_ollama()
+        if self._ollama is None:
+            self.trouble = "Ollama no responde, Mr. C. Ábrelo y vuelve a iniciarme."
+        else:
             self._preload()
 
     # ---------- inicialización de backends ----------
-    def _init_ollama(self):
-        from ollama import Client
-
-        client = Client(host=config.OLLAMA_HOST)
-        if self._alive(client):
-            return client
-
-        if config.OLLAMA_AUTOSTART:
-            self._spawn_ollama()
-
-        # El servidor puede tardar en levantar (más aún recién iniciada la sesión).
-        for _ in range(20):
-            time.sleep(1.5)
-            if self._alive(client):
-                return client
-        log.warning("Ollama no disponible tras varios intentos.")
-        return None
-
-    @staticmethod
-    def _alive(client) -> bool:
-        try:
-            client.list()
-            return True
-        except Exception:  # noqa: BLE001
-            return False
-
-    @staticmethod
-    def _spawn_ollama() -> None:
-        exe = config.OLLAMA_EXE or shutil.which("ollama") or ""
-        if not exe or not os.path.exists(exe):
-            log.warning("No encontré ollama.exe para autoarrancar el cerebro local.")
-            return
-        try:
-            subprocess.Popen(
-                [exe, "serve"],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                creationflags=_CREATE_NO_WINDOW if os.name == "nt" else 0,
-            )
-            log.info("Ollama lanzado por NEO (modo offline).")
-        except Exception:  # noqa: BLE001
-            log.exception("No pude lanzar Ollama")
-
     def _preload(self) -> None:
         """Carga el modelo en VRAM al arrancar: la 1.ª respuesta no paga la carga."""
         start = time.perf_counter()
@@ -132,25 +133,17 @@ class Brain:
                      (time.perf_counter() - start) * 1000)
         except Exception as exc:  # noqa: BLE001
             if getattr(exc, "status_code", None) == 404:
+                self.trouble = (f"Me falta el modelo {config.OLLAMA_MODEL}, Mr. C. "
+                                "Puedo cumplir órdenes simples, pero no conversar.")
                 log.error("Ollama no tiene el modelo %s. Descárgalo con: ollama pull %s "
                           "o cambia OLLAMA_MODEL en .env", config.OLLAMA_MODEL, config.OLLAMA_MODEL)
             else:
                 log.warning("No pude precargar %s", config.OLLAMA_MODEL, exc_info=True)
 
-    @staticmethod
-    def _init_groq():
-        try:
-            from groq import Groq
-
-            return Groq(api_key=config.GROQ_API_KEY)
-        except Exception:  # noqa: BLE001
-            log.exception("Groq no disponible")
-            return None
-
     def describe(self) -> str:
         if self._ollama is not None:
             return f"local · {config.OLLAMA_MODEL}"
-        return f"groq · {config.GROQ_MODEL}"
+        return f"nube · {config.GROQ_MODEL}" if self._cloud else "sin Ollama: solo órdenes simples"
 
     # ---------- prompts e historial ----------
     @staticmethod
@@ -158,14 +151,42 @@ class Brain:
         block = memory.prompt_block()
         return f"{prompt}\n\n{block}" if block else prompt
 
-    def _messages(self, system: str, text: str) -> list[dict[str, Any]]:
-        return [{"role": "system", "content": system}, *self.turns,
-                {"role": "user", "content": text}]
+    def _messages(self, system: str, text: str, hints: str = "") -> list[dict[str, Any]]:
+        asked = f"{hints}\n\nPedido: {text}" if hints else text
+        return [{"role": "system", "content": system}, *self.turns, {"role": "user", "content": asked}]
 
-    def _remember(self, text: str, reply: str) -> None:
+    def hold(self) -> None:
+        self._draft = []
+
+    def commit(self) -> None:
+        draft, self._draft, self._live = self._draft or [], None, None
+        for text, reply in draft:
+            self._remember(text, reply)
+
+    def discard(self) -> None:
+        live, self._draft, self._live = self._live, None, None
+        if live is not None:
+            live.close()  # cierra la conexión: Ollama deja de generar
+
+    def _remember(self, text: str, reply: str, private: bool = False) -> None:
+        if self._draft is not None:
+            self._draft.append((text, reply))
+            return
+        if private:
+            self.documents.add(reply)
         for role, content in (("user", text), ("assistant", reply)):
             self.turns.append({"role": role, "content": content})
-            conversation.record(role, content)
+            if not private:
+                conversation.record(role, content)
+        limit = max(2, config.HISTORY_TURNS * 2)
+        if len(self.turns) > limit:
+            keep = limit // 4 * 2
+            self.turns = self.turns[len(self.turns) - keep:]
+            self.documents &= {t["content"] for t in self.turns}
+
+    def remember_document(self, question: str, answer: str) -> None:
+        """Deja la respuesta a mano para "explícame más". No se guarda en disco."""
+        self._remember(question, answer, private=True)
 
     @staticmethod
     def _opts() -> dict[str, int]:
@@ -183,17 +204,15 @@ class Brain:
 
         Devuelve ``(texto, tool_calls)`` SIN ejecutar herramientas. ``hints`` es un
         bloque few-shot de experiencias pasadas. Si Ollama no está o falla, degrada
-        a conversación por Groq (texto, sin acciones).
+        al respaldo (texto, sin acciones).
         """
         self.pending = None
         if self._ollama is None:
             return (self.ask(text), [])
 
         system = self._with_memory(config.AGENT_PROMPT)
-        if hints:
-            system = f"{system}\n\n{hints}"
         try:
-            msg = self._chat(self._messages(system, text), tools=tools.TOOLS)["message"]
+            msg = self._chat(self._messages(system, text, hints), tools=tools.TOOLS)["message"]
         except Exception:  # noqa: BLE001
             log.exception("Falló Ollama en modo agente; intento el respaldo")
             return (self._fallback(text), [])
@@ -203,28 +222,32 @@ class Brain:
         self._remember(text, content or "(acción)")
         return (content, _tool_calls(msg))
 
-    def propose_stream(self, text: str, hints: str = "") -> tuple[Iterator[str], list[dict[str, Any]]]:
+    def propose_stream(self, text: str, hints: str = "", stop: Callable[[], bool] = lambda: False,
+                       ) -> tuple[Iterator[str], list[dict[str, Any]]]:
         """Como :meth:`propose_raw`, pero si el modelo conversa devuelve sus frases
         en streaming mientras las genera.
 
         Lee el stream hasta saber qué es: si aparecen tool-calls lo consume entero y
         devuelve ``(iter(()), calls)``; si antes llega una frase completa sin
-        tool-calls, devuelve ``(frases, [])`` y el resto se genera al iterar.
+        tool-calls, devuelve ``(frases, [])`` y el resto se genera al iterar. Si ``stop()``
+        pasa a ser cierto (Mr. C siguió hablando), abandona y no devuelve nada.
         """
         self.pending = None
         if self._ollama is None:
             return (iter([self.ask(text)]), [])
 
         system = self._with_memory(config.AGENT_PROMPT)
-        if hints:
-            system = f"{system}\n\n{hints}"
         try:
-            chunks = iter(self._chat(self._messages(system, text), tools=tools.TOOLS, stream=True))
+            chunks = iter(self._chat(self._messages(system, text, hints), tools=tools.TOOLS, stream=True))
+            self._live = chunks
             splitter = SentenceSplitter(config.STREAM_MIN_CHARS)
             parts: list[str] = []
             calls: list[dict[str, Any]] = []
             ready: list[str] = []
             for chunk in chunks:
+                if stop():
+                    self.discard()
+                    return (iter(()), [])
                 msg = chunk["message"]
                 calls += _tool_calls(msg)
                 delta = msg.get("content") or ""
@@ -258,7 +281,7 @@ class Brain:
             return iter(())
         except Exception:  # noqa: BLE001
             log.exception("Falló Ollama en streaming; intento el respaldo")
-            return iter([self._fallback(text)]) if self._groq is not None else iter(())
+            return iter([self._fallback(text)])
         self.backend = "ollama"
         splitter = SentenceSplitter(config.STREAM_MIN_CHARS)
         delta = first["message"].get("content") or ""
@@ -301,10 +324,11 @@ class Brain:
         return self._fallback(text)
 
     def _fallback(self, text: str) -> str:
-        if self._groq is None:
-            raise RuntimeError("Ningún backend del cerebro respondió.")
-        reply = self._ask_groq(self._messages(self._with_memory(config.SYSTEM_PROMPT), text))
-        self.backend = "groq"
+        if self._cloud is None:
+            self.backend = "none"
+            return self.trouble or "Mi modelo local falló, Mr. C. Mira el registro de errores en el panel."
+        reply = self._cloud.ask(text)
+        self.backend = "cloud"
         self._remember(text, reply)
         return reply
 
@@ -327,18 +351,12 @@ class Brain:
 
         return final or "Hecho, Mr. C."
 
-    # ---------- Groq (respaldo conversacional, sin herramientas) ----------
-    def _ask_groq(self, messages: list[dict[str, Any]]) -> str:
-        params: dict[str, Any] = {
-            "model": config.GROQ_MODEL,
-            "max_tokens": config.MAX_TOKENS,
-            "messages": [
-                {"role": m["role"], "content": m["content"]}
-                for m in messages
-                if m["role"] in ("system", "user", "assistant") and m.get("content")
-            ],
-        }
-        if "gpt-oss" in config.GROQ_MODEL:
-            params["reasoning_effort"] = config.GROQ_REASONING_EFFORT
-        completion = self._groq.chat.completions.create(**params)
-        return (completion.choices[0].message.content or "").strip()
+    # ---------- documentos (solo local) ----------
+    def stream_private(self, messages: list[dict[str, str]]) -> Iterator[str]:
+        """Texto en streaming del modelo local. Nunca usa la nube, ni como respaldo."""
+        if self._ollama is None:
+            raise RuntimeError(self.trouble or "Ollama no responde")
+        options = self._opts() | {"temperature": 0}
+        for chunk in self._ollama.chat(model=config.OLLAMA_MODEL, messages=messages, options=options,
+                                       keep_alive=config.OLLAMA_KEEP_ALIVE, stream=True):
+            yield chunk["message"].get("content") or ""

@@ -1,0 +1,67 @@
+# Qué puede hacer cada herramienta que propone el modelo (formato de toolgate). Lo que no está aquí no se ejecuta.
+# El nivel HIGH (decir "confirmo" con tu voz) no es de toolgate: vive en neo/safety.py.
+[default]
+risk = "deny"
+
+[tools.read_document]
+risk = "low"
+private = true
+
+[tools.open_app]
+risk = "low"
+args.name = { max_length = 80 }
+
+[tools.close_app]
+risk = "confirm"
+args.name = { max_length = 80 }
+
+[tools.set_volume]
+risk = "low"
+
+[tools.set_volume_percent]
+risk = "low"
+args.percent = { max = 100 }
+
+[tools.media_control]
+risk = "low"
+
+[tools.take_screenshot]
+risk = "low"
+
+[tools.show_desktop]
+risk = "low"
+
+[tools.search_files]
+risk = "low"
+args.query = { max_length = 120 }
+
+[tools.get_weather]
+risk = "low"
+egress = true
+args.city = { max_length = 80 }
+
+[tools.web_search]
+risk = "low"
+egress = true
+args.query = { max_length = 200 }
+
+[tools.open_url]
+risk = "low"
+egress = true
+args.url = { max_length = 300, pattern = '(https?://)?[^\s/:@]+(/\S*)?', from_user = true }
+
+[tools.type_text]
+risk = "confirm"
+args.text = { max_length = 2000 }
+
+[tools.lock_pc]
+risk = "confirm"
+
+[tools.sleep_pc]
+risk = "confirm"
+
+[tools.shutdown_pc]
+risk = "confirm"
+
+[tools.restart_pc]
+risk = "confirm"

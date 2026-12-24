@@ -5,9 +5,9 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from neo.paths import BASE_DIR
+from neo.paths import DATA_DIR
 
-load_dotenv(BASE_DIR / ".env")
+load_dotenv(DATA_DIR / ".env")
 
 from neo.brain import persona  # noqa: E402  (lee PERSONALITY_FILE del .env)
 
@@ -15,7 +15,8 @@ ASSISTANT_NAME: str = "NEO"
 
 # Cerebro: "ollama" (local, sin API), "groq" (nube) o "auto"
 BRAIN_BACKEND: str = os.getenv("BRAIN_BACKEND", "ollama")
-BRAIN_FALLBACK_GROQ: bool = os.getenv("BRAIN_FALLBACK_GROQ", "1") == "1"
+# Respaldo en la nube si el modelo local falla. Apagado: nada sale de la PC sin pedirlo.
+CLOUD_ENABLED: bool = os.getenv("CLOUD_ENABLED", "0") == "1"
 
 # Cerebro local (Ollama)
 OLLAMA_HOST: str = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
@@ -41,9 +42,15 @@ OLLAMA_AUTOSTART: bool = os.getenv("OLLAMA_AUTOSTART", "1") == "1"
 _DEFAULT_OLLAMA_EXE = Path(os.getenv("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama.exe"
 OLLAMA_EXE: str = os.getenv("OLLAMA_EXE", str(_DEFAULT_OLLAMA_EXE) if _DEFAULT_OLLAMA_EXE.exists() else "")
 
-# Cerebro de respaldo (Groq)
+# Nube (por llm-relay: tope diario de gasto y corte si el proveedor falla). Precio en USD por
+# millón de tokens: https://groq.com/pricing, leído el 2026-12-24.
 GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
 GROQ_MODEL: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+CLOUD_URL: str = os.getenv("CLOUD_URL", "https://api.groq.com/openai/v1")
+CLOUD_INPUT_PRICE: float = float(os.getenv("CLOUD_INPUT_PRICE", "0.33"))
+CLOUD_OUTPUT_PRICE: float = float(os.getenv("CLOUD_OUTPUT_PRICE", "0.71"))
+CLOUD_DAILY_USD: float = float(os.getenv("CLOUD_DAILY_USD", "0.05"))
+CLOUD_TIMEOUT: float = float(os.getenv("CLOUD_TIMEOUT", "20"))
 # Esfuerzo de razonamiento para modelos gpt-oss: "low" (rápido, ideal para voz), "medium", "high"
 GROQ_REASONING_EFFORT: str = os.getenv("GROQ_REASONING_EFFORT", "low")
 MAX_TOKENS: int = int(os.getenv("MAX_TOKENS", "1024"))
@@ -66,7 +73,10 @@ SAMPLE_RATE: int = 16000
 # Escucha continua / detector de voz (VAD)
 VAD_AGGRESSIVENESS: int = int(os.getenv("VAD_AGGRESSIVENESS", "2"))   # 0 (sensible) - 3 (estricto)
 FRAME_MS: int = 30
-SILENCE_MS: int = int(os.getenv("SILENCE_MS", "800"))                 # silencio que cierra un turno
+# A los EARLY_SILENCE_MS NEO ya transcribe y decide; a los SILENCE_MS da el turno por cerrado.
+# Entre los dos solo actúa si la orden es segura y está completa. Ver Assistant.EARLY.
+EARLY_SILENCE_MS: int = int(os.getenv("EARLY_SILENCE_MS", "300"))
+SILENCE_MS: int = int(os.getenv("SILENCE_MS", "600"))
 MIN_SPEECH_MS: int = int(os.getenv("MIN_SPEECH_MS", "300"))           # voz mínima para tomar el turno
 MAX_UTTERANCE_MS: int = int(os.getenv("MAX_UTTERANCE_MS", "15000"))
 PREROLL_MS: int = 300                                                 # audio previo que se conserva
@@ -84,7 +94,7 @@ TTS_ENABLED: bool = os.getenv("TTS_ENABLED", "1") == "1"
 TTS_ENGINE: str = os.getenv("TTS_ENGINE", "piper")  # "piper" (local) o "edge" (nube)
 
 # Piper (voz neural local)
-_BASE = BASE_DIR
+_BASE = DATA_DIR
 PIPER_EXE: str = os.getenv("PIPER_EXE", str(_BASE / "piper" / "piper.exe"))
 PIPER_VOICE: str = os.getenv("PIPER_VOICE", str(_BASE / "voices" / "es_MX-ald-medium.onnx"))
 
@@ -93,9 +103,12 @@ STREAM_TTS: bool = os.getenv("STREAM_TTS", "1") == "1"
 # Frases más cortas que esto se juntan con la siguiente (la voz no suena entrecortada).
 STREAM_MIN_CHARS: int = int(os.getenv("STREAM_MIN_CHARS", "20"))
 
-# Métricas de latencia por turno (neo.log + CSV para el README: python -m neo.metrics).
+# Registro de uso y latencias (panel: python -m neo.worker). METRICS_ENABLED=0 lo apaga.
 METRICS_ENABLED: bool = os.getenv("METRICS_ENABLED", "1") == "1"
-METRICS_FILE: str = os.getenv("METRICS_FILE", str(_BASE / "latency.csv"))
+NEO_DB: str = os.getenv("NEO_DB", str(_BASE / "neo.db"))
+# Audios de tus órdenes, solo en esta PC, para medir con tu voz. 0 = no guardar ninguno.
+KEEP_AUDIO_DAYS: int = int(os.getenv("KEEP_AUDIO_DAYS", "30"))
+AUDIO_DIR: str = os.getenv("AUDIO_DIR", str(_BASE / "audio"))
 
 # edge-tts (respaldo en la nube)
 TTS_VOICE: str = os.getenv("TTS_VOICE", "es-MX-JorgeNeural")
@@ -123,6 +136,23 @@ LEARNING_HINTS: int = int(os.getenv("LEARNING_HINTS", "3"))
 SECURITY_AUDIT: bool = os.getenv("SECURITY_AUDIT", "1") == "1"
 AUDIT_LOG: str = os.getenv("AUDIT_LOG", str(_BASE / "audit.log"))
 PANIC_ENABLED: bool = os.getenv("PANIC_ENABLED", "1") == "1"
+
+# Router entrenado (intent-router): "off", "shadow" (solo opina y queda anotado) u "on".
+ROUTER_MODE: str = os.getenv("ROUTER_MODE", "shadow")
+ROUTER_MODEL: str = os.getenv("ROUTER_MODEL", str(_BASE / "router.npz"))
+ROUTER_PHRASES: str = os.getenv("ROUTER_PHRASES", str(_BASE / "phrases.jsonl"))
+# intent-router y cited-rag usan el mismo modelo de embeddings: una sola copia.
+EMBED_DIR: str = os.getenv("EMBED_DIR", str(_BASE / "models" / "multilingual-e5-small"))
+os.environ.setdefault("INTENT_ROUTER_MODEL", EMBED_DIR)
+os.environ.setdefault("CITED_RAG_MODEL", EMBED_DIR)
+
+# Estudio: índice de tus archivos y datos de study-tutor (fechas de examen).
+LIBRARY_DB: str = os.getenv("LIBRARY_DB", str(_BASE / "library.db"))
+JOBS_DB: str = os.getenv("JOBS_DB", str(_BASE / "jobs.db"))
+RECORDINGS_DIR: str = os.getenv("RECORDINGS_DIR", str(_BASE / "recordings"))
+CLASS_WHISPER_MODEL: str = os.getenv("CLASS_WHISPER_MODEL", "small")
+PANEL_PORT: int = int(os.getenv("PANEL_PORT", "8020"))
+WORKER_ENABLED: bool = os.getenv("WORKER_ENABLED", "1") == "1"
 
 # Personalidad en datos: los prompts se arman desde personality.json (ver persona.py).
 SYSTEM_PROMPT: str = persona.system_prompt()

@@ -30,30 +30,25 @@ class FakeOllama:
                             "tool_calls": self.tool_calls}}
 
 
-class FakeGroq:
-    def __init__(self, reply="Respuesta por Groq."):
-        self.reply = reply
-        self.chat = self
-        self.completions = self
+class FakeCloud:
+    def __init__(self, reply="Desde la nube: hola."):
+        self.reply, self.asked = reply, []
 
-    def create(self, **kwargs):
-        msg = type("M", (), {"content": self.reply})
-        choice = type("C", (), {"message": msg})
-        return type("R", (), {"choices": [choice]})
+    def ask(self, text):
+        self.asked.append(text)
+        return self.reply
 
 
 class BrainTestCase(unittest.TestCase):
     def setUp(self) -> None:
         self._saved = {k: getattr(config, k) for k in (
             "CONVERSATION_ENABLED", "MEMORY_ENABLED", "BRAIN_BACKEND", "GROQ_API_KEY",
-            "BRAIN_FALLBACK_GROQ",
             "HISTORY_TURNS", "OLLAMA_KEEP_ALIVE", "OLLAMA_NUM_CTX",
         )}
         config.CONVERSATION_ENABLED = False
         config.MEMORY_ENABLED = False
         config.BRAIN_BACKEND = "ollama"
         config.GROQ_API_KEY = ""
-        config.BRAIN_FALLBACK_GROQ = True  # independiente del .env local
         config.HISTORY_TURNS = 3
         config.OLLAMA_KEEP_ALIVE = -1.0
         config.OLLAMA_NUM_CTX = 4096
@@ -62,11 +57,10 @@ class BrainTestCase(unittest.TestCase):
         for k, v in self._saved.items():
             setattr(config, k, v)
 
-    def make(self, ollama=None, groq=None) -> llm.Brain:
-        with patch.object(llm.Brain, "_init_ollama", return_value=ollama), \
-             patch.object(llm.Brain, "_init_groq", return_value=groq):
-            if groq is not None:
-                config.GROQ_API_KEY = "gsk_test"
+    def make(self, ollama=None, cloud=None) -> llm.Brain:
+        with patch.object(llm, "connect_ollama", return_value=ollama), \
+             patch.object(llm.cloud, "available", return_value=cloud is not None), \
+             patch.object(llm.cloud, "Cloud", return_value=cloud):
             return llm.Brain()
 
 
@@ -90,23 +84,61 @@ class TestBrain(BrainTestCase):
         brain = self.make(fake)
         for i in range(10):
             brain.ask(f"pregunta {i}")
-        self.assertEqual(len(brain.turns), 6)
+        self.assertLessEqual(len(brain.turns), 6)
         messages = fake.calls[-1]["messages"]
         self.assertEqual(messages[0]["role"], "system")
         self.assertEqual(messages[-1]["content"], "pregunta 9")
-        self.assertEqual(len(messages), 1 + 6 + 1)
 
-    def test_agente_cae_a_groq_si_ollama_falla(self) -> None:
-        brain = self.make(FakeOllama(fail=True), FakeGroq())
+    def test_el_prefijo_del_prompt_casi_siempre_se_reutiliza(self) -> None:
+        """Ollama reaprovecha lo ya leído solo si el prompt empieza igual que el anterior."""
+        config.HISTORY_TURNS = 12
+        fake = FakeOllama()
+        brain = self.make(fake)
+        for i in range(40):
+            brain.propose_raw(f"pregunta {i}", hints=f"ejemplo {i}")
+        sent = [c["messages"] for c in fake.calls]
+        kept = sum(b[:len(a) - 1] == a[:-1] for a, b in zip(sent, sent[1:], strict=False))
+        self.assertGreaterEqual(kept, 34)
+        self.assertEqual({m[0]["content"] for m in sent}, {sent[0][0]["content"]})
+
+    def test_la_nube_recibe_solo_la_pregunta(self) -> None:
+        cloud = FakeCloud()
+        brain = self.make(FakeOllama(fail=True), cloud)
+        brain.turns = [{"role": "user", "content": "algo privado"}]
         text, calls = brain.propose_raw("¿cómo estás?")
-        self.assertEqual(text, "Respuesta por Groq.")
-        self.assertEqual(calls, [])
-        self.assertEqual(brain.backend, "groq")
+        self.assertEqual((text, calls, brain.backend), (cloud.reply, [], "cloud"))
+        self.assertEqual(cloud.asked, ["¿cómo estás?"])
 
-    def test_agente_sin_respaldo_propaga_el_error(self) -> None:
+    def test_los_documentos_nunca_van_a_la_nube(self) -> None:
+        cloud = FakeCloud()
+        brain = self.make(FakeOllama(fail=True), cloud)
+        with self.assertRaises(ConnectionError):
+            list(brain.stream_private([{"role": "user", "content": "mi pdf"}]))
+        self.assertEqual(cloud.asked, [])
+
+    def test_sin_respaldo_dice_que_paso(self) -> None:
         brain = self.make(FakeOllama(fail=True))
-        with self.assertRaises(RuntimeError):
-            brain.propose_raw("¿cómo estás?")
+        text, _ = brain.propose_raw("¿cómo estás?")
+        self.assertIn("modelo local falló", text)
+        self.assertEqual(brain.backend, "none")
+
+    def test_avisa_si_falta_el_modelo(self) -> None:
+        class Missing(FakeOllama):
+            def generate(self, **kwargs):
+                raise type("ResponseError", (Exception,), {"status_code": 404})()
+
+        self.assertIn("Me falta el modelo", self.make(Missing()).trouble)
+
+    def test_un_borrador_descartado_no_deja_rastro(self) -> None:
+        brain = self.make(FakeOllama())
+        brain.hold()
+        brain.ask("frase a medias")
+        brain.discard()
+        self.assertEqual(brain.turns, [])
+        brain.hold()
+        brain.ask("frase completa")
+        brain.commit()
+        self.assertEqual(brain.turns[0]["content"], "frase completa")
 
     def test_agente_normaliza_tool_calls(self) -> None:
         calls = [{"function": {"name": "open_app", "arguments": '{"name": "spotify"}'}}]

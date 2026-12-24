@@ -1,6 +1,7 @@
 """Utilidades de texto compartidas (español hablado)."""
 from __future__ import annotations
 
+import re
 import unicodedata
 from collections.abc import Iterable
 
@@ -10,6 +11,21 @@ def normalize(text: str | None) -> str:
     text = unicodedata.normalize("NFKD", (text or "").lower())
     text = text.encode("ascii", "ignore").decode("ascii")
     return " ".join(text.split())
+
+
+_COURTESY = r"por ?favor|porfa(?:vor)?|gracias|si puedes|oye|a ver|bueno"
+_COURTESY_START = re.compile(rf"^[\s¿¡]*(?:{_COURTESY})[\s,.]+", re.IGNORECASE)
+_COURTESY_END = re.compile(rf"[\s,.]+(?:{_COURTESY})(?=[\s.!?]*$)", re.IGNORECASE)
+
+
+def strip_courtesy(text: str, end: bool = True) -> str:
+    """Quita la cortesía de los extremos: "sube el volumen, por favor" -> "sube el volumen"."""
+    before = None
+    while text != before:
+        before = text
+        text = _COURTESY_START.sub("", text)
+        text = _COURTESY_END.sub("", text) if end else text
+    return text.strip()
 
 
 def join_es(items: Iterable[object]) -> str:

@@ -2,18 +2,66 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, v2]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      # Solo lo que importan los tests: audio, Ollama, Piper y la GUI se sustituyen por fakes.
-      - run: pip install numpy==2.4.6 python-dotenv==1.2.2 webrtcvad-wheels==2.0.14 pillow==12.1.0 -r requirements-dev.txt
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: sudo apt-get update && sudo apt-get install -y libportaudio2
+        if: runner.os == 'Linux'
+      # No microphone, model or GPU: tests replace Ollama, Whisper, Piper and the speakers with fakes.
+      - run: pip install -r requirements.txt -r requirements-dev.txt
       - run: ruff check .
-      - run: pytest -q
+      - run: python -m pytest -q
+      - run: python evals/routing.py
+
+  installer:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements.txt
+      - run: choco install innosetup --no-progress -y
+      - run: .\build.ps1 -Clean
+        shell: pwsh
+      - name: Install, check, update keeping the data, uninstall
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist\NEO-Setup-*.exe).FullName
+          $app = "$env:LOCALAPPDATA\Programs\NEO"
+          $data = "$env:LOCALAPPDATA\NEO"
+          function Run($file, $arguments) {
+              $p = Start-Process $file -ArgumentList $arguments -Wait -PassThru
+              if ($p.ExitCode -ne 0) { throw "$file $arguments ended with $($p.ExitCode)" }
+          }
+          $silent = "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"
+          Run $setup $silent
+          try { Run "$app\NEO.exe" "--smoke" } finally { Get-Content "$data\smoke.txt" }
+          Set-Content "$data\mine.txt" "data"
+          Run $setup $silent
+          Run "$app\unins000.exe" $silent
+          Start-Sleep 5
+          if (Test-Path "$app\NEO.exe") { throw "The program is still there" }
+          if (-not (Test-Path "$data\mine.txt")) { throw "Uninstalling deleted the user's data" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEO-Setup
+          path: dist/NEO-Setup-*.exe

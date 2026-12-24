@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from neo import config, metrics
 from neo.audio import tts
 from neo.text import SentenceSplitter, split_sentences
-from tests.test_brain import BrainTestCase, FakeGroq, FakeOllama
+from tests.test_brain import BrainTestCase, FakeCloud, FakeOllama
 
 
 class TestSentenceSplitter(unittest.TestCase):
@@ -100,9 +100,9 @@ class TestBrainStreaming(BrainTestCase):
         self.assertTrue(fake.closed)
         self.assertTrue(brain.turns[-1]["content"].startswith("Hola, Mr. C."))
 
-    def test_ask_stream_cae_a_groq(self) -> None:
-        brain = self.make(StreamingOllama([], fail=True), FakeGroq())
-        self.assertEqual(list(brain.ask_stream("hola")), ["Respuesta por Groq."])
+    def test_ask_stream_cae_a_la_nube(self) -> None:
+        brain = self.make(StreamingOllama([], fail=True), FakeCloud())
+        self.assertEqual(list(brain.ask_stream("hola")), ["Desde la nube: hola."])
 
     def test_propose_stream_conversacion(self) -> None:
         brain = self.make(StreamingOllama(DELTAS))
@@ -110,6 +110,14 @@ class TestBrainStreaming(BrainTestCase):
         self.assertEqual(calls, [])
         self.assertEqual(next(sentences), "Hola, Mr. C. Hoy estoy de maravilla, gracias.")
         self.assertEqual(list(sentences), ["¿Y tú qué tal?"])
+
+    def test_dejar_de_generar_si_sigue_hablando(self) -> None:
+        fake = StreamingOllama(DELTAS)
+        brain = self.make(fake)
+        brain.hold()
+        sentences, calls = brain.propose_stream("cuéntame", stop=lambda: True)
+        self.assertEqual((list(sentences), calls, brain.turns), ([], [], []))
+        self.assertTrue(fake.closed)
 
     def test_propose_stream_acciones(self) -> None:
         tc = [{"function": {"name": "open_app", "arguments": {"name": "spotify"}}}]
@@ -226,28 +234,28 @@ class TestSpeakerPipeline(unittest.TestCase):
         finally:
             speaker.close()
 
+    @unittest.skipIf(sys.platform == "win32", "el piper falso es un script con shebang")
+    def test_las_frases_comunes_se_sintetizan_una_vez(self) -> None:
+        with patch.object(tts.Speaker, "_render", autospec=True,
+                          return_value=(np.ones(10, np.int16), 16000)) as render:
+            speaker = tts.Speaker()
+            try:
+                for _ in range(3):
+                    speaker.feed("Listo.")
+                self.assertTrue(speaker.wait(10))
+            finally:
+                speaker.close()
+        self.assertEqual([c.args[1] for c in render.call_args_list].count("Listo."), 1)
+
     def test_limpia_markdown(self) -> None:
         self.assertEqual(tts.clean_for_speech("**Hola** _Mr. C_ `x`"), "Hola Mr. C x")
 
 
 class TestMetrics(unittest.TestCase):
-    def test_csv_y_resumen(self) -> None:
-        path = Path(tempfile.mkdtemp()) / "latency.csv"
-        saved = (config.METRICS_ENABLED, config.METRICS_FILE)
-        config.METRICS_ENABLED, config.METRICS_FILE = True, str(path)
-        try:
-            for ms in (100, 200, 300):
-                t = metrics.TurnTimer()
-                t.route = "agent"
-                t.mark("stt", t.t0 + ms / 1000)
-                t.mark("first_audio", t.t0 + 2 * ms / 1000)
-                t.finish()
-            summary = metrics.summarize(path)
-        finally:
-            config.METRICS_ENABLED, config.METRICS_FILE = saved
-        self.assertIn("3 turnos", summary)
-        self.assertIn("stt_ms p50=200", summary)
-        self.assertIn("first_audio_ms p50=400", summary)
+    def test_el_reloj_arranca_al_terminar_la_voz(self) -> None:
+        timer = metrics.TurnTimer(ended_at=time.perf_counter() - 0.3)
+        timer.mark("silence")
+        self.assertGreaterEqual(timer.finish()["silence"], 300)
 
 
 if __name__ == "__main__":
