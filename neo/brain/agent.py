@@ -7,8 +7,8 @@ from typing import Any
 
 from neo import safety
 from neo.memory import learning
+from neo.system import nodo, web
 from neo.system import pc_control as pc
-from neo.system import web
 from neo.text import join_es, normalize, strip_courtesy
 
 log = logging.getLogger("neo.agent")
@@ -49,6 +49,14 @@ ACTIONS: dict[str, dict[str, Any]] = {
     "open_app": {
         "run": lambda a: pc.open_app(str(a.get("name", ""))),
         "phrase": lambda a: f"abrir {a.get('name', 'la app')}",
+    },
+    "install_game": {
+        "run": lambda a: nodo.install_game(str(a.get("name", ""))), "says": True,
+        "phrase": lambda a: f"instalar {a.get('name', 'el juego')}",
+    },
+    "update_games": {
+        "run": lambda a: nodo.update_games(), "says": True,
+        "phrase": lambda a: "actualizar los juegos",
     },
     "close_app": {
         "run": lambda a: pc.close_app(str(a.get("name", ""))),

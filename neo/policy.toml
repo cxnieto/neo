@@ -11,6 +11,13 @@ private = true
 risk = "low"
 args.name = { max_length = 80 }
 
+[tools.install_game]
+risk = "low"
+args.name = { max_length = 80, from_user = true }
+
+[tools.update_games]
+risk = "low"
+
 [tools.close_app]
 risk = "confirm"
 args.name = { max_length = 80 }

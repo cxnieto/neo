@@ -6,7 +6,7 @@ Dos hilos en cadena para que la voz empiece cuanto antes:
 
 Mientras suena la frase 1 ya se sintetiza la 2. Piper corre como **un solo proceso
 vivo** (``--output_dir``: por cada línea escribe un WAV e imprime su ruta), así el
-modelo .onnx se carga una vez y no en cada respuesta. Respaldo: edge-tts (nube).
+modelo .onnx se carga una vez y no en cada respuesta. Respaldo: edge-tts (nube), solo si se permite.
 """
 from __future__ import annotations
 
@@ -172,10 +172,10 @@ class Speaker:
                 try:
                     self._piper.start()  # carga el modelo ya, no en la 1.ª frase
                 except OSError:
-                    log.exception("No pude lanzar Piper; uso edge-tts")
+                    log.exception("No pude lanzar Piper")
                     self._piper, self.engine = None, "edge"
             else:
-                log.warning("Piper no encontrado; uso edge-tts como respaldo.")
+                log.warning("Piper no encontrado; la voz de la nube solo se usa con CLOUD_ENABLED=1.")
                 self.engine = "edge"
 
         if self._piper is not None:
@@ -331,7 +331,11 @@ class Speaker:
             try:
                 return self._piper_oneshot(text)
             except Exception:  # noqa: BLE001
-                log.exception("Piper falló; esta frase va por edge-tts")
+                log.exception("Piper falló con esta frase")
+        if config.TTS_ENGINE != "edge" and not config.CLOUD_ENABLED:
+            # Lo que NEO dice puede ser tuyo: sin tu permiso no va a ningún servidor. La respuesta ya está en pantalla.
+            log.error("Sin voz local y con la nube apagada: esta frase no suena.")
+            return np.zeros(0, np.int16), 22050
         pcm, rate = self._edge_pcm(text)
         return to_int16(pcm), rate
 

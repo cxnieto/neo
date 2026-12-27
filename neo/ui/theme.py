@@ -1,35 +1,36 @@
 """Única fuente de verdad visual de NEO: color, tipografía y espaciado.
 
-Fondo "espacio profundo" propio de NEO; los acentos son la paleta Dracula oficial
-(https://draculatheme.com/contribute), que ya era la identidad del proyecto.
+Noche sobre la bahía: azul tinta de fondo y un color por estado, que sale del orbe y tiñe lo que
+NEO está haciendo. El ámbar es solo para el tiempo y para lo que espera tu respuesta. El panel web
+usa los mismos valores.
 """
 from __future__ import annotations
 
 import sys
 
 # ---------- superficies (de más profunda a más alta) ----------
-BG = "#0b0c16"        # fondo de la ventana
-SURFACE = "#12142a"   # paneles
-RAISED = "#1a1d3a"    # burbujas de NEO, campos de texto
-BORDER = "#272b52"    # bordes de 1 px
-HOVER = "#232750"
+BG = "#080c1a"        # fondo de la ventana
+SURFACE = "#0f1530"   # paneles
+RAISED = "#18214a"    # burbujas de NEO, campos de texto
+BORDER = "#26315f"    # bordes de 1 px
+HOVER = "#22306a"
 
 # ---------- texto ----------
-TEXT = "#f0f1ff"
-MUTED = "#8d92c0"
-COMMENT = "#6272a4"   # Dracula comment: estados en reposo
+TEXT = "#eef2ff"
+MUTED = "#a2adda"
+COMMENT = "#6b78ad"   # estados apagados
 
-# ---------- acentos (Dracula) ----------
-CYAN = "#8be9fd"
-GREEN = "#50fa7b"
-PURPLE = "#bd93f9"
-PINK = "#ff79c6"
-ORANGE = "#ffb86c"
-RED = "#ff5555"
-YELLOW = "#f1fa8c"
-BLUE = "#6c8cff"      # complemento frío para el gradiente del orbe
+# ---------- acentos ----------
+SKY = "#8ab4ff"       # NEO en reposo, y el acento de la interfaz
+MINT = "#64ffda"      # escucha
+LILAC = "#c98be0"     # piensa
+GREEN = "#7df0a8"     # habla
+AMBER = "#ffc36b"     # tiempo, y "espero tu sí"
+YELLOW = "#ffe08a"
+RED = "#ff6b6b"
+BLUE = "#4f7dff"      # tono frío para el interior del orbe
 
-USER_BUBBLE = "#3a2d6e"  # violeta profundo: legible con texto claro
+USER_BUBBLE = "#23336f"
 
 # ---------- tipografía (Windows 11 trae Segoe UI Variable; fuera de Windows, Inter) ----------
 _WIN = sys.platform == "win32"
@@ -40,27 +41,27 @@ FONT_MONO = "Cascadia Mono" if _WIN else "DejaVu Sans Mono"
 # Estado del orbe → color. Es el contrato que comparten orb.py y la vista.
 STATE_COLORS: dict[str, str] = {
     "starting": COMMENT,
-    "idle": PURPLE,
-    "listening": CYAN,
-    "transcribing": CYAN,
-    "thinking": PURPLE,
+    "idle": SKY,
+    "listening": MINT,
+    "transcribing": MINT,
+    "thinking": LILAC,
     "speaking": GREEN,
-    "awaiting": YELLOW,
+    "awaiting": AMBER,
     "paused": COMMENT,
     "error": RED,
 }
 
 # Colores secundarios del orbe por estado: el núcleo mezcla 3 lóbulos (estilo Siri).
 STATE_GRADIENTS: dict[str, tuple[str, str, str]] = {
-    "starting": (COMMENT, BLUE, PURPLE),
-    "idle": (PURPLE, BLUE, PINK),
-    "listening": (CYAN, BLUE, PURPLE),
-    "transcribing": (CYAN, PURPLE, BLUE),
-    "thinking": (PURPLE, PINK, CYAN),
-    "speaking": (GREEN, CYAN, PURPLE),
-    "awaiting": (YELLOW, ORANGE, PINK),
+    "starting": (COMMENT, BLUE, SKY),
+    "idle": (SKY, BLUE, LILAC),
+    "listening": (MINT, BLUE, SKY),
+    "transcribing": (MINT, SKY, BLUE),
+    "thinking": (LILAC, SKY, BLUE),
+    "speaking": (GREEN, MINT, BLUE),
+    "awaiting": (AMBER, YELLOW, LILAC),
     "paused": (COMMENT, COMMENT, BLUE),
-    "error": (RED, PINK, ORANGE),
+    "error": (RED, LILAC, AMBER),
 }
 
 # Energía base del orbe por estado (brillo y tamaño del halo), en [0, 1].
@@ -74,14 +75,14 @@ DEFAULT_STATE = "idle"
 
 # Texto del label de estado por cada estado del orbe.
 STATE_LABELS: dict[str, str] = {
-    "starting": "Iniciando...",
-    "idle": "En reposo · di \"Neo, ...\"",
-    "listening": "Escuchando...",
-    "transcribing": "Transcribiendo...",
-    "thinking": "Pensando...",
-    "speaking": "Hablando...",
-    "awaiting": "Esperando tu sí/no...",
-    "paused": "Escucha en pausa",
+    "starting": "Despertando",
+    "idle": "Di «Neo»",
+    "listening": "Te escucho",
+    "transcribing": "Un momento",
+    "thinking": "Pienso",
+    "speaking": "Hablo",
+    "awaiting": "¿Sí o no?",
+    "paused": "En pausa",
     "error": "Algo salió mal",
 }
 
@@ -109,8 +110,8 @@ def hex_rgb(color: str) -> tuple[int, int, int]:
 
 # ---------- burbujas del chat: fondo, texto, borde y lado ----------
 BUBBLE = {
-    "user": {"bg": USER_BUBBLE, "fg": TEXT, "border": "#5b46a8", "anchor": "e"},
-    "neo": {"bg": RAISED, "fg": TEXT, "border": BORDER, "anchor": "w"},
+    "user": {"bg": USER_BUBBLE, "fg": TEXT, "border": USER_BUBBLE, "anchor": "e"},
+    "neo": {"bg": BG, "fg": TEXT, "border": BG, "anchor": "w"},
     "sys": {"bg": BG, "fg": MUTED, "border": BG, "anchor": "center"},
 }
 

@@ -13,6 +13,8 @@ from pydantic import BaseModel
 from neo import config
 from neo.audio import recordings
 from neo.jobs import AUDIO, TRANSCRIPTS, Jobs
+from neo.memory import facts
+from neo.skills import Skills
 from neo.store import Store
 from neo.study import agenda
 from neo.study.calendar import ics
@@ -44,12 +46,34 @@ class Change(BaseModel):
     course: str | None = None
 
 
+class RoutineIn(BaseModel):
+    name: str
+    steps: list[str]
+    at: str = ""
+    days: str = ""
+
+
+class Note(BaseModel):
+    text: str
+
+
+class Focus(BaseModel):
+    minutes: int
+    what: str = ""
+
+
+class Pair(BaseModel):
+    name: str
+    text: str
+
+
 class Folder(BaseModel):
     path: str
     course: str = ""
 
 
 def create_app(store: Store, jobs: Jobs) -> FastAPI:
+    skills = Skills(store)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
@@ -82,6 +106,75 @@ def create_app(store: Store, jobs: Jobs) -> FastAPI:
     @app.get("/panel.js")
     def script() -> FileResponse:
         return FileResponse(HERE / "panel.js", media_type="text/javascript")
+
+    @app.get("/api/today")
+    def today() -> dict[str, Any]:
+        return skills.day()
+
+    @app.post("/api/focus")
+    def start_focus(body: Focus) -> dict:
+        if not 1 <= body.minutes <= 240:
+            raise ValueError("entre 1 y 240 minutos")
+        return {"said": skills.start_focus(body.minutes, body.what.strip())}
+
+    @app.delete("/api/focus")
+    def stop_focus() -> dict:
+        return {"minutes": skills.stop_focus()}
+
+    @app.post("/api/notes")
+    def add_note(body: Note) -> dict:
+        if not body.text.strip():
+            raise ValueError("la nota está vacía")
+        return {"said": skills.add_note(body.text)}
+
+    @app.delete("/api/notes/{number}")
+    def finish_note(number: int) -> dict:
+        if not store.run("UPDATE notes SET done = 1 WHERE id = ?", number).rowcount:
+            raise KeyError(number)
+        return {"ok": True}
+
+    @app.get("/api/routines")
+    def routines() -> list[dict]:
+        return [vars(r) | {"when": r.when()} for r in skills.routines()]
+
+    @app.post("/api/routines")
+    def save_routine(body: RoutineIn) -> dict:
+        return vars(skills.save_routine(body.name, body.steps, body.at, body.days))
+
+    @app.delete("/api/routines/{name}")
+    def drop_routine(name: str) -> dict:
+        if not skills.drop_routine(name):
+            raise KeyError(name)
+        return {"ok": True}
+
+    @app.get("/api/memory")
+    def memory() -> dict[str, list[dict]]:
+        known = facts.get()
+        rows = [{"id": f.id, "text": f.content, "at": f.created_at[:10]} for f in known.all()] if known else []
+        return {"facts": rows,
+                "snippets": skills.snippets(), "words": skills.words()}
+
+    @app.post("/api/memory/{kind}")
+    def learn(kind: str, body: Pair) -> dict:
+        if kind == "snippets":
+            skills.save_snippet(body.name, body.text)
+        elif kind == "words":
+            skills.save_word(body.name, body.text)
+        elif kind == "facts" and body.text.strip() and (known := facts.get()):
+            known.add(body.text)
+        else:
+            raise ValueError("no hay nada que guardar")
+        return {"ok": True}
+
+    @app.delete("/api/memory/{kind}/{number}")
+    def forget(kind: str, number: int) -> dict:
+        if kind == "facts" and (known := facts.get()):
+            known.remove([number])
+        elif kind in ("snippets", "words"):
+            store.run(f"DELETE FROM {kind} WHERE id = ?", number)
+        else:
+            raise KeyError(kind)
+        return {"ok": True}
 
     @app.get("/api/summary")
     def summary(days: int = 30) -> dict[str, Any]:

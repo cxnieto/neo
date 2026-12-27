@@ -5,7 +5,7 @@ const REASONS = {corte: "Me cortó la frase", transcripcion: "Oyó mal", activac
   sin_respuesta: "Sin respuesta", sin_clasificar: "Sin clasificar"};
 const STAGES = {silence: "Oír que terminaste", stt: "Transcribir", decide: "Decidir", answer: "Tener la respuesta",
   first_audio: "Empezar a sonar"};
-const ROUTES = {all: "Todo", rules: "Órdenes (reglas)", router: "Órdenes (router)", agent: "Conversación", documents: "Documentos",
+const ROUTES = {all: "Todo", skills: "Rutinas y herramientas", rules: "Órdenes (reglas)", router: "Órdenes (router)", agent: "Conversación", documents: "Documentos",
   agenda: "Agenda", confirm: "Confirmaciones", special: "Internas", panic: "Pánico", wake: "Solo «Neo»", chat: "Conversación"};
 const OUT = {ok: "", error: "falló", denied: "denegada", cancelled: "cancelada", pending: "esperó un sí"};
 const STATUS = {ready: "en cola", running: "trabajando", done: "listo", failed: "falló", waiting: "te espera"};
@@ -19,7 +19,7 @@ function h(name, props = {}, ...kids) {
     else if (k === "value" || k === "hidden") node[k] = v;
     else if (v !== null && v !== undefined && v !== false) node.setAttribute(k, v);
   }
-  node.append(...kids.flat().filter((x) => x !== null && x !== undefined));
+  node.append(...kids.flat().filter((x) => x !== null && x !== undefined && x !== false));
   return node;
 }
 function say(text) {
@@ -34,6 +34,7 @@ async function api(path, method = "GET", body) {
   if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Revisa los datos del formulario");
   return data;
 }
+const field = (label, props, grow) => { const input = h("input", props); return [h("label", {class: grow && "grow"}, label, input), input]; };
 const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { say(e.message); } };
 function tip(node, text) {
   const show = (e) => {
@@ -48,7 +49,100 @@ function tip(node, text) {
 }
 const ms = (v) => v === undefined || v === null ? "—" : `${v.toLocaleString("es-PA")} ms`;
 const day = (iso) => new Date(`${iso}T12:00`).toLocaleDateString("es-PA", {weekday: "short", day: "numeric", month: "short"});
-const table = (heads, rows) => h("table", {}, h("thead", {}, h("tr", {}, heads.map(([t, n]) => h("th", {class: n && "n"}, t)))), h("tbody", {}, rows));
+const table = (heads, rows) => h("table", {}, heads.length ? h("thead", {}, h("tr", {}, heads.map(([t, n]) => h("th", {class: n && "n"}, t)))) : null, h("tbody", {}, rows));
+
+// ---------- hoy ----------
+const DAY = ["L", "M", "X", "J", "V", "S", "D"], LONG = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+const FROM = 5, clock = (d) => d.toLocaleTimeString("es-PA", {hour: "2-digit", minute: "2-digit", hour12: false});
+function dayLine(d) {
+  const now = new Date(), at = (h, m = 0) => `${Math.min(100, Math.max(0, (h + m / 60 - FROM) / (24 - FROM) * 100))}%`;
+  const place = (iso) => { const [h, m] = iso.split(":").map(Number); return [at(h, m), h]; };
+  const marks = [...d.reminders.map((r) => [r.due.slice(11, 16), r.text]), ...d.routines.map((r) => [r.at, r.name])].sort();
+  if (d.focus) marks.push([d.focus.ends.slice(11, 16), "Termina el enfoque"]);
+  // Lo que cae cerca sube un piso, para que los textos no se pisen.
+  const floors = [], share = (when) => { const [a, b] = when.split(":").map(Number); return a + b / 60; };
+  const floor = marks.sort().map(([when]) => { let f = floors.findIndex((last) => share(when) - last > 3.6); if (f < 0) f = floors.length; floors[f] = share(when); return f; });
+  const lift = Math.max(0, floors.length - 1) * 44;
+  return h("div", {class: "scroll"}, h("div", {class: "line", style: `height:${150 + lift}px;--lift:${lift}px`}, h("div", {class: "gone", style: `width:${at(now.getHours(), now.getMinutes())}`}),
+    [6, 9, 12, 15, 18, 21].map((x) => h("span", {class: "hour", style: `left:${at(x)}`}, `${x}:00`)),
+    marks.map(([when, text], i) => { const [left, hour] = place(when); return h("div", {class: `mark ${hour >= 19 ? "left" : ""}`, style: `left:${left};padding-bottom:${4 + floor[i] * 44}px`}, h("b", {}, when), text); }),
+    h("div", {class: "now", style: `left:${at(now.getHours(), now.getMinutes())}`, title: `Ahora: ${clock(now)}`})));
+}
+function focusCard(d) {
+  const again = guard(today);
+  if (d.focus) {
+    const ends = new Date(d.focus.ends.replace(" ", "T")), total = Number(d.focus.minutes) * 6e4;
+    const dial = h("div", {id: "dial", role: "timer"}), bar = h("i", {});
+    const tick = () => {
+      const left = Math.max(0, ends - Date.now()); dial.textContent = `${Math.floor(left / 6e4)}:${String(Math.floor(left / 1e3) % 60).padStart(2, "0")}`;
+      bar.style.width = `${100 - left / total * 100}%`;
+    };
+    tick(); clearInterval(focusCard.t); focusCard.t = setInterval(tick, 500);
+    return h("div", {class: "card"}, h("h2", {}, d.focus.what || "Enfoque"), dial, h("div", {class: "bar"}, bar), h("p", {class: "dim"}, "NEO avisa al terminar, y si te distraes con otra ventana."),
+      h("button", {onclick: guard(async () => { const r = await api("/api/focus", "DELETE"); say(`Llevabas ${r.minutes} minutos`); await again(); })}, "Terminar ahora"));
+  }
+  clearInterval(focusCard.t);
+  const [lw, what] = field("En qué", {placeholder: "Informe de Redes", maxlength: 120}, true);
+  const start = (minutes) => guard(async () => { await api("/api/focus", "POST", {minutes, what: what.value}); await again(); });
+  return h("div", {class: "card"}, h("h2", {}, "Enfoque", h("small", {}, d.focus_today ? `${d.focus_today} min hoy` : d.focus_yesterday ? `${d.focus_yesterday} min ayer` : "")), h("div", {class: "row"}, lw),
+    h("div", {class: "row", style: "margin-top:10px"}, h("button", {class: "main", onclick: start(25)}, "25 minutos"), h("button", {onclick: start(50)}, "50"), h("button", {onclick: start(90)}, "90")));
+}
+function notesCard(d) {
+  const [ln, note] = field("Nota nueva", {placeholder: "Comprar pilas", maxlength: 2000}, true);
+  const add = guard(async (e) => { e.preventDefault(); await api("/api/notes", "POST", {text: note.value}); await today(); $("today").querySelector("form input").focus(); });
+  return h("div", {class: "card"}, h("h2", {}, "Notas"), h("form", {class: "row", onsubmit: add}, ln, h("button", {}, "Anotar")),
+    d.notes.length ? table([], d.notes.map((n) => h("tr", {}, h("td", {}, n.text), h("td", {class: "rate"}, h("button", {onclick: guard(async () => { await api(`/api/notes/${n.id}`, "DELETE"); await today(); })}, "Hecho")))))
+      : h("p", {class: "dim", style: "margin-top:12px"}, "Di «Neo, toma nota: …» y aparece aquí."));
+}
+async function today() {
+  const d = await api("/api/today"), hour = new Date().getHours();
+  const near = d.deadlines[0], left = near && Math.round((new Date(`${near.due}T12:00`) - new Date(`${d.date}T12:00`)) / 864e5);
+  $("today").replaceChildren(h("p", {id: "hello"}, hour < 12 ? "Buenos días, Mr. C" : hour < 19 ? "Buenas tardes, Mr. C" : "Buenas noches, Mr. C"),
+    h("p", {class: "dim", style: "font-size:16px"}, near ? `Lo más cercano: ${near.title}, ${["hoy", "mañana"][left] ?? `en ${left} días`}.` : "No tienes entregas en los próximos siete días."),
+    dayLine(d), h("div", {class: "two"}, focusCard(d), notesCard(d)),
+    d.deadlines.length ? h("div", {class: "card"}, h("h2", {}, "Próximos siete días"), table([], d.deadlines.map((x) => h("tr", {}, h("td", {style: "width:130px"}, day(x.due)), h("td", {}, x.title), h("td", {class: "dim"}, x.course))))) : "");
+}
+
+// ---------- rutinas ----------
+let editing = null;
+async function routines() {
+  const list = await api("/api/routines"), r = editing ?? {name: "", steps: [], at: "", days: ""};
+  const [ln, name] = field("Nombre: es lo que dirás", {value: r.name, placeholder: "Modo estudio", maxlength: 60}, true), [lt, at] = field("A una hora (opcional)", {type: "time", value: r.at});
+  const steps = h("textarea", {"aria-label": "Pasos", placeholder: "Abre Word\nVolumen al 20\nEnfócame 50 minutos en Redes"}); steps.value = r.steps.join("\n");
+  const chosen = new Set(r.days), days = h("div", {class: "days", role: "group", "aria-label": "Días"}, DAY.map((x, i) => {
+    const b = h("button", {type: "button", "aria-label": LONG[i], "aria-pressed": String(chosen.has(String(i))), onclick: () => {
+      const k = String(i); if (!chosen.delete(k)) chosen.add(k); b.setAttribute("aria-pressed", String(chosen.has(k)));
+    }}, x); return b;
+  }));
+  const save = guard(async () => {
+    await api("/api/routines", "POST", {name: name.value, steps: steps.value.split("\n"), at: at.value, days: [...chosen].join("")});
+    if (editing && editing.name.toLowerCase() !== name.value.trim().toLowerCase()) await api(`/api/routines/${encodeURIComponent(editing.name)}`, "DELETE");
+    editing = null; say("Rutina guardada"); await routines();
+  });
+  $("routines").replaceChildren(
+    h("div", {class: "card"}, h("h2", {}, "Tus rutinas"), h("p", {class: "dim"}, "Una frase tuya, varias órdenes. También las creas hablando: «Neo, crea la rutina modo cine: volumen al 60 y abre Netflix»."),
+      list.length ? table([], list.map((x) => h("tr", {}, h("td", {}, `«${x.name}»`, h("div", {class: "dim"}, x.when)), h("td", {}, h("ol", {class: "steps", style: "margin:0"}, x.steps.map((s) => h("li", {}, s)))),
+        h("td", {class: "rate"}, h("button", {onclick: () => { editing = x; guard(routines)(); }}, "Editar"), " ", h("button", {onclick: guard(async () => { await api(`/api/routines/${encodeURIComponent(x.name)}`, "DELETE"); await routines(); })}, "Borrar")))))
+        : h("p", {}, "Todavía no hay ninguna.")),
+    h("div", {class: "card"}, h("h2", {}, editing ? `Editar «${editing.name}»` : "Rutina nueva"), h("div", {class: "row", style: "margin-bottom:12px"}, ln, lt, h("label", {}, "Días (ninguno = todos)", days)),
+      h("label", {class: "dim"}, "Un paso por línea, dicho como se lo pedirías a NEO", steps),
+      h("div", {class: "row", style: "margin-top:12px"}, h("button", {class: "main", onclick: save}, "Guardar"), editing && h("button", {onclick: () => { editing = null; guard(routines)(); }}, "Cancelar")),
+      h("p", {class: "dim", style: "margin:12px 0 0"}, "NEO revisa cada paso antes de guardar. Con hora solo valen pasos que no piden tu permiso, y apagar la PC nunca va en una rutina.")));
+}
+
+// ---------- memoria ----------
+async function memory() {
+  const d = await api("/api/memory");
+  const list = (kind, rows, show, empty) => rows.length ? table([], rows.map((x) => h("tr", {}, ...show(x), h("td", {class: "rate"}, h("button", {onclick: guard(async () => { await api(`/api/memory/${kind}/${x.id}`, "DELETE"); await memory(); })}, "Olvidar"))))) : h("p", {class: "dim"}, empty);
+  const form = (kind, first, second) => {
+    const a = first && field(first[0], {placeholder: first[1]}), b = field(second[0], {placeholder: second[1]}, true);
+    return h("form", {class: "row", onsubmit: guard(async (e) => { e.preventDefault(); await api(`/api/memory/${kind}`, "POST", {name: a ? a[1].value : "", text: b[1].value}); await memory(); })}, a && a[0], b[0], h("button", {}, "Guardar"));
+  };
+  $("memory").replaceChildren(
+    h("div", {class: "card"}, h("h2", {}, "Lo que NEO sabe de ti"), h("p", {class: "dim"}, "Lo usa al responder. No sale de esta PC. Lo que borres aquí, lo olvida."), list("facts", d.facts, (x) => [h("td", {}, x.text), h("td", {class: "dim"}, x.at)], "Nada todavía. Di «Neo, recuerda que…»."), form("facts", null, ["Agregar", "Mi carro es un Corolla gris"])),
+    h("div", {class: "card"}, h("h2", {}, "Plantillas"), h("p", {class: "dim"}, "Texto que repites. Di «Neo, pega mi firma». Puedes usar {fecha}, {hora} y {copiado}."), list("snippets", d.snippets, (x) => [h("td", {}, x.name), h("td", {class: "dim"}, x.text.length > 140 ? `${x.text.slice(0, 140)}…` : x.text)], "Ninguna."), form("snippets", ["Nombre", "firma"], ["Texto", "Saludos, Christian"])),
+    h("div", {class: "card"}, h("h2", {}, "Diccionario"), h("p", {class: "dim"}, "Nombres que NEO oye mal. Los corrige antes de entender la orden."), list("words", d.words, (x) => [h("td", {}, x.heard), h("td", {}, x.means)], "Ninguna palabra."), form("words", ["Cuando oiga", "versel"], ["Quise decir", "Vercel"])));
+}
 
 // ---------- uso ----------
 let route = "all";
@@ -127,7 +221,6 @@ async function history() {
 }
 
 // ---------- estudio ----------
-const field = (label, props, grow) => { const input = h("input", props); return [h("label", {class: grow && "grow"}, label, input), input]; };
 async function study() {
   const [d, docs] = await Promise.all([api("/api/deadlines"), api("/api/library")]);
   const set = (id, body) => guard(async () => { await api(`/api/deadlines/${id}`, "PATCH", body); await study(); });
@@ -178,11 +271,13 @@ async function jobs() {
 }
 
 // ---------- pestañas ----------
-const TABS = {use: ["Uso", use], history: ["Historial", history], study: ["Materias", study], classes: ["Clases y trabajos", classes]};
+const TABS = {today: ["Hoy", today], routines: ["Rutinas", routines], study: ["Materias", study], classes: ["Clases y trabajos", classes], memory: ["Memoria", memory],
+  history: ["Historial", history], use: ["Rendimiento", use]};
 function open(id) {
   for (const t of Object.keys(TABS)) { $(t).hidden = t !== id; $(`tab-${t}`).setAttribute("aria-selected", String(t === id)); }
   globalThis.location.hash = id; guard(TABS[id][1])();
 }
 $("tabs").append(...Object.entries(TABS).map(([id, [text]]) => h("button", {id: `tab-${id}`, role: "tab", "aria-controls": id, onclick: () => open(id)}, text)));
-open(TABS[location.hash.slice(1)] ? location.hash.slice(1) : "use");
+open(TABS[location.hash.slice(1)] ? location.hash.slice(1) : "today");
 setInterval(() => { if (!document.hidden && !$("classes").hidden) guard(jobs)(); }, 4000);
+setInterval(() => { if (!document.hidden && !$("today").hidden && !$("today").contains(document.activeElement)) guard(today)(); }, 30000);

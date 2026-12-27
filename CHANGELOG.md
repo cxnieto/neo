@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.0.0 — 2026-12-26
+
+Not measured yet: voice and latency on a real PC. The tests replace the microphone, the models and Windows' own calls.
+
+### Added
+- Routines by voice or from the panel, with an optional time and days. Every step is checked before saving.
+- Focus sessions, with a notice when a distracting window is in front (`DISTRACTIONS`).
+- "My day": weather, deadlines, reminders, notes and focus.
+- The local model on the clipboard: summarize, explain, fix, translate, shorten, list. What was copied is treated as
+  material, never as orders, and the result can only be text.
+- Command palette with a global shortcut (`PALETTE_HOTKEY`), snippets, dictionary, notes, calculator, window snapping.
+- "Undo that" for volume, memory, notes, agenda, routines, snippets and dictionary.
+- Orders for [Nodo](https://github.com/cxnieto/nodo): "abre Emberwisp", "instala Gridflare", "actualiza mis juegos".
+- Panel: Today, Routines and Memory. NEO's memory can be read and deleted there.
+
+### Changed
+- New look for the window, the panel, the icon and the banner. The state is now the headline.
+- Spoken dates carry their accents ("sábado", "miércoles").
+### Fixed
+- If Piper failed, the sentence went to Microsoft's voice service even with the cloud off. Now it is shown and not spoken
+  unless `CLOUD_ENABLED=1` or `TTS_ENGINE=edge`.
+
 ## 2.0.0b1 — 2026-12-24
 
 Beta: voice, models and latency are still to be measured on a real PC.

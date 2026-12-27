@@ -16,6 +16,8 @@ LOW, CONFIRM, HIGH = "LOW", "CONFIRM", "HIGH"
 # tools.TOOLS / agent.ACTIONS / los handlers de pc_control.
 _TIERS: dict[str, str] = {
     "open_app": LOW,
+    "install_game": LOW,  # el permiso de verdad lo da una persona en la ventana de Nodo
+    "update_games": LOW,
     "set_volume": LOW,
     "set_volume_percent": LOW,
     "media_control": LOW,
@@ -25,6 +27,9 @@ _TIERS: dict[str, str] = {
     "search_files": LOW,
     "get_weather": LOW,
     "web_search": LOW,
+    "paste_snippet": LOW,  # el texto lo guardó Mr. C y se pega sin salto final
+    "snap_window": LOW,
+    "undo": LOW,
     "close_app": CONFIRM,
     "type_text": CONFIRM,
     "lock_pc": CONFIRM,

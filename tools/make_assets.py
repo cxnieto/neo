@@ -54,7 +54,7 @@ def make_banner() -> None:
     draw.text((640, 190), "NEO", font=font(150, bold=True), fill=theme.TEXT)
     draw.text((646, 370), "Asistente de voz local para Windows", font=font(30),
               fill=theme.MUTED)
-    chips = ["Whisper", "Ollama", "Piper", "100% offline"]
+    chips = ["Whisper", "Ollama", "Piper", "En tu PC"]
     x = 646
     for chip in chips:
         tw = draw.textlength(chip, font=font(22))

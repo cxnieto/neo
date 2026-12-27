@@ -1,41 +1,66 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NEO · Panel</title>
+<title>NEO</title>
 <style>
-:root{--bg:#0b0c16;--surface:#12142a;--raised:#1a1d3a;--line:#272b52;--text:#f0f1ff;--muted:#a3a8d0;--accent:#bd93f9;
---good:#5b8def;--bad:#ff5555;--unseen:#7d88b8;color-scheme:dark}
+:root{--bg:#080c1a;--surface:#0f1530;--raised:#18214a;--line:#26315f;--text:#eef2ff;--muted:#a2adda;--accent:#8ab4ff;
+--time:#ffc36b;--mint:#64ffda;--good:#5b8def;--bad:#ff6b6b;--unseen:#7d88b8;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif}
-main{max-width:1040px;margin:auto;padding:24px 20px 80px}
-header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:20px}
-h1{font-size:20px;margin:0;margin-right:auto}h2{font-size:16px;margin:0 0 4px}
-nav{display:flex;flex-wrap:wrap;gap:4px}
-button,input,select{font:inherit;color:inherit;background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:7px 12px}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;
+display:grid;grid-template-columns:200px minmax(0,1fr);min-height:100vh}
+header{position:sticky;top:0;height:100vh;padding:28px 14px;display:flex;flex-direction:column;gap:24px}
+h1{font:600 26px/1 "Segoe UI Variable Display","Segoe UI",Inter,sans-serif;margin:0 12px;letter-spacing:-.01em}
+h2{font-size:17px;font-weight:600;margin:0 0 4px}h2 small{font-weight:400;font-size:13px;color:var(--muted);margin-left:8px}
+main{max-width:1080px;width:100%;padding:28px 32px 90px 20px}
+nav{display:flex;flex-direction:column;gap:2px}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:7px 12px}
+textarea{width:100%;min-height:132px;resize:vertical}
+input::placeholder,textarea::placeholder{color:var(--muted)}
 button{cursor:pointer}button:hover{border-color:var(--accent)}
-nav button{background:none;border-color:transparent}nav button[aria-selected=true]{background:var(--raised);border-color:var(--line)}
+button.main{background:var(--accent);border-color:var(--accent);color:#081230;font-weight:600}button.main:hover{background:#a9c8ff}
+nav button{background:none;border-color:transparent;text-align:left;color:var(--muted)}
+nav button:hover{color:var(--text);border-color:transparent}
+nav button[aria-selected=true]{background:var(--raised);color:var(--text)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-section[hidden]{display:none}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;overflow-x:auto}
+.card{background:var(--surface);border-radius:16px;padding:20px 22px;margin-bottom:16px;overflow-x:auto}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
 .tiles .card{margin:0}.tiles b{display:block;font-size:26px;font-weight:600;line-height:1.3}
-.dim{color:var(--muted);font-size:13px}p{margin:0 0 10px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.dim{color:var(--muted);font-size:13px}p{margin:0 0 10px;max-width:70ch}
 table{width:100%;border-collapse:collapse}th{text-align:left;font-weight:500;color:var(--muted);font-size:13px}
-th,td{padding:8px 10px 8px 0;border-top:1px solid var(--line);vertical-align:top}thead th{border:0}
+th,td{padding:9px 12px 9px 0;border-top:1px solid var(--line);vertical-align:top}thead th,tbody:first-child tr:first-child td{border:0}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted);margin:6px 0}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 svg{display:block;width:100%;min-width:640px;height:auto}svg text{fill:var(--muted);font-size:12px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.row label{display:grid;gap:3px;font-size:13px;color:var(--muted)}
-.row input{color:var(--text)}.grow{flex:1 1 220px}.grow input{width:100%}
-.rate{white-space:nowrap}.rate button{padding:3px 9px}.rate button[aria-pressed=true]{border-color:var(--accent);background:#2a2350}
+.row input{color:var(--text)}.grow{flex:1 1 200px}.grow input{width:100%}.card>.row{margin-top:12px}
+.rate{white-space:nowrap;text-align:right}.rate button{padding:3px 9px}.rate button[aria-pressed=true]{border-color:var(--accent);background:#23336f}
 .tag{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--muted);white-space:nowrap}
-.tag.bad{border-color:var(--bad);color:#ffb3b3}
+.tag.bad{border-color:var(--bad);color:#ffb9b9}
+/* El día: una línea del amanecer a la medianoche, con todo lo que tiene hora colgado de ella */
+#hello{font:600 clamp(28px,4vw,44px)/1.12 "Segoe UI Variable Display","Segoe UI",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 6px;max-width:18ch}
+.line{position:relative;height:150px;margin:26px 0 30px;min-width:560px}
+.line::before{content:"";position:absolute;left:0;right:0;top:calc(92px + var(--lift,0px));height:4px;border-radius:4px;
+background:linear-gradient(90deg,#e58b6d,#ffc36b 18%,#8ab4ff 38%,#8ab4ff 62%,#c98be0 78%,#26315f)}
+.line .gone{position:absolute;left:0;top:calc(92px + var(--lift,0px));height:4px;background:var(--bg);opacity:.62}
+.line .now{position:absolute;top:calc(80px + var(--lift,0px));width:28px;height:28px;margin-left:-14px;border-radius:50%;background:var(--time);box-shadow:0 0 0 7px #ffc36b30}
+.line .hour{position:absolute;top:calc(116px + var(--lift,0px));transform:translateX(-50%);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.line .mark{position:absolute;bottom:62px;border-left:2px solid var(--accent);padding:0 0 4px 8px;font-size:14px;line-height:1.3;width:max-content;max-width:170px}
+.line .mark b{display:block;font-weight:500;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.line .mark.left{border-left:0;border-right:2px solid var(--accent);padding:0 8px 4px 0;transform:translateX(-100%);text-align:right}
+.scroll{overflow-x:auto}
+#dial{font:600 56px/1 "Segoe UI Variable Display","Segoe UI",Inter,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.03em;margin:8px 0 4px}
+.bar{height:6px;border-radius:6px;background:var(--raised);margin:14px 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--mint)}
+.days{display:flex;gap:4px}.days button{width:36px;padding:7px 0}.days button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#081230;font-weight:600}
+ol.steps{margin:2px 0 0;padding-left:20px;color:var(--muted);font-size:14px}
 #tip{position:fixed;pointer-events:none;background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;white-space:pre-line;z-index:9}
-#say{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--raised);border:1px solid var(--accent);border-radius:10px;padding:10px 16px;max-width:90vw}
+#say{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--raised);border:1px solid var(--accent);border-radius:10px;padding:10px 16px;max-width:90vw;z-index:9}
 [hidden]{display:none!important}
-</style></head><body><main>
+@media(max-width:820px){body{display:block}header{position:static;height:auto;padding:18px 16px 0;gap:12px}nav{flex-direction:row;overflow-x:auto}nav button{white-space:nowrap}
+main{padding:18px 16px 80px}.two{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
 <header><h1>NEO</h1><nav role="tablist" id="tabs"></nav></header>
-<section id="use"></section><section id="history" hidden></section><section id="study" hidden></section>
-<section id="classes" hidden></section>
+<main><section id="today"></section><section id="routines" hidden></section><section id="study" hidden></section>
+<section id="classes" hidden></section><section id="memory" hidden></section><section id="history" hidden></section><section id="use" hidden></section>
 </main><div id="tip" hidden></div><div id="say" role="status" hidden></div>
 <script src="/panel.js"></script></body></html>

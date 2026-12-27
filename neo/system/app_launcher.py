@@ -6,6 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from neo.memory import learning
+from neo.system import nodo
 from neo.text import normalize
 
 # Apps de sistema / UWP que no aparecen como .lnk en el menú Inicio.
@@ -89,6 +90,11 @@ def open_app(name: str) -> str:
     if key in BUILTINS:
         os.startfile(BUILTINS[key])  # noqa: S606
         return f"Abriendo {name}."
+
+    # Un juego de Nodo se abre desde Nodo, que cuenta el tiempo jugado.
+    game = nodo.match(name)
+    if game:
+        return nodo.open_game(game)
 
     lnk = _best_match(name)
     if lnk is not None:

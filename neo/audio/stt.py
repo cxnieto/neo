@@ -37,6 +37,7 @@ from faster_whisper import WhisperModel  # noqa: E402
 
 class Transcriber:
     def __init__(self) -> None:
+        self.words: list[str] = []  # nombres del diccionario de Mr. C
         self.device = ""
         self.model = self._load_model()
 
@@ -84,6 +85,6 @@ class Transcriber:
             vad_filter=True,
             # Cada turno es independiente: condicionar al texto previo repite alucinaciones.
             condition_on_previous_text=False,
-            hotwords=config.WHISPER_HOTWORDS or None,
+            hotwords=" ".join([config.WHISPER_HOTWORDS, *self.words]).strip() or None,
         )
         return " ".join(seg.text.strip() for seg in segments).strip()

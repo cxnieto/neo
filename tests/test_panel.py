@@ -149,3 +149,34 @@ def test_calendar_format():
     joined = text.replace("\r\n ", "")
     assert "UID:abc@neo" in joined and r"SUMMARY:Ética: Ensayo\; con ñ\, comas" in joined
     assert "DTEND;VALUE=DATE:20270115" in joined
+
+
+def test_the_day_routines_and_memory(parts, tmp_path, monkeypatch):
+    from neo.memory import facts
+
+    monkeypatch.setattr(config, "MEMORY_DB", str(tmp_path / "memory.db"))
+    monkeypatch.setattr(facts, "_INSTANCE", None)
+    store, _, client = parts
+    assert client.post("/api/notes", json={"text": "comprar pilas"}).status_code == 200
+    assert client.post("/api/focus", json={"minutes": 0}).status_code == 400
+    assert client.post("/api/focus", json={"minutes": 25, "what": "Redes"}).status_code == 200
+    today = client.get("/api/today").json()
+    assert today["notes"][0]["text"] == "comprar pilas" and today["focus"]["what"] == "Redes"
+    assert client.delete("/api/focus").json() == {"minutes": 0}
+    assert client.delete("/api/notes/1").status_code == 200 and client.delete("/api/notes/9").status_code == 404
+
+    bad = client.post("/api/routines", json={"name": "Noche", "steps": ["apaga la pc"]})
+    assert bad.status_code == 400 and "delicado" in bad.json()["detail"]
+    good = {"name": "Año nuevo", "steps": ["volumen al 80"], "at": "23:59"}
+    assert client.post("/api/routines", json=good).status_code == 200
+    assert client.get("/api/routines").json()[0]["when"] == "todos los días a las 23:59"
+    assert client.delete("/api/routines/Año nuevo").status_code == 200
+
+    for kind, name, text in (("facts", "", "Me gusta el jazz"), ("snippets", "firma", "Christian"),
+                             ("words", "versel", "Vercel")):
+        assert client.post(f"/api/memory/{kind}", json={"name": name, "text": text}).status_code == 200
+        assert len(client.get("/api/memory").json()[kind]) == 1
+        assert client.delete(f"/api/memory/{kind}/1").status_code == 200
+        assert client.get("/api/memory").json()[kind] == []
+    assert client.delete("/api/memory/turns/1").status_code == 404
+    assert client.post("/api/notes", json={"text": "x"}, headers={"x-neo": "0"}).status_code == 403

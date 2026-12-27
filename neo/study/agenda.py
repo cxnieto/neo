@@ -63,7 +63,7 @@ def say_day(due: str, today: date) -> str:
     ahead = (d - today).days
     if ahead in (0, 1, 2):
         return ("hoy", "mañana", "pasado mañana")[ahead]
-    name = _DIAS[d.weekday()].replace("miercoles", "miércoles").replace("sabado", "sábado")
+    name = _DIAS[d.weekday()]
     return f"el {name} {d.day}" + ("" if 0 < ahead < 7 else f" de {_MESES[d.month - 1]}")
 
 
