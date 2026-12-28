@@ -110,6 +110,10 @@ def set_volume(direction: str, steps: int | None = None) -> str:
     return f"Volumen al {round(objetivo * 100)} por ciento."
 
 
+def volume() -> int:
+    return round(_endpoint().GetMasterVolumeLevelScalar() * 100)
+
+
 def set_volume_percent(percent: int) -> str:
     pct = max(0, min(100, int(percent)))
     vol = _endpoint()
@@ -161,6 +165,24 @@ def show_desktop() -> str:
     _user32().keybd_event(VK_D, 0, KEYEVENTF_KEYUP, 0)
     _user32().keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, 0)
     return "Mostrando el escritorio."
+
+
+def front_window() -> str:
+    """Título de la ventana que tiene delante. Se mira, no se guarda."""
+    text = ctypes.create_unicode_buffer(512)
+    _user32().GetWindowTextW(_user32().GetForegroundWindow(), text, 512)
+    return text.value
+
+
+def snap_window(key: str, said: str) -> str:
+    """Win + flecha, como lo harías tú: Windows recuerda el tamaño anterior."""
+    arrow = {"left": 0x25, "up": 0x26, "right": 0x27, "down": 0x28}[key]
+    extended = 0x0001  # sin esta marca, con el teclado numérico activo Windows escribe un número
+    _user32().keybd_event(0x5B, 0, 0, 0)
+    _user32().keybd_event(arrow, 0, extended, 0)
+    _user32().keybd_event(arrow, 0, extended | KEYEVENTF_KEYUP, 0)
+    _user32().keybd_event(0x5B, 0, KEYEVENTF_KEYUP, 0)
+    return f"Ventana {said}."
 
 
 _SEARCH_SECONDS = 4.0

@@ -29,6 +29,7 @@ from neo.guard import ALLOW, ASK, DENY, Guard
 from neo.memory import learning
 from neo.metrics import TurnTimer
 from neo.proactive import Monitor, Proactive
+from neo.skills import Skills
 from neo.store import Store
 from neo.study import agenda, library
 from neo.system import vision
@@ -50,7 +51,7 @@ _PUNCT = ".,!?¿¡-"
 
 # Órdenes que se cumplen sin esperar el silencio completo: no llevan datos que puedan venir
 # después ("abre..." sí los lleva) y equivocarse se arregla con otra orden.
-EARLY = {"set_volume", "media_control", "take_screenshot", "show_desktop"}
+EARLY = {"set_volume", "media_control", "take_screenshot", "show_desktop", "snap_window"}
 
 
 @dataclass
@@ -79,12 +80,18 @@ class Assistant:
         self.emit = emit
         self.store = store or Store()
         self.guard = Guard()
+        self.skills = Skills(self.store)
         self.router: router.IntentRouter | None = None
         self.library: library.Library | None = None
         self.utterances: queue.Queue[Utterance | str | threading.Event | None] = queue.Queue()
         self.bargein_q: queue.Queue[Utterance] = queue.Queue()
         self.listener = Listener(self._on_utterance)
         self.proactive = Proactive(self._announce)
+        self.proactive.monitors += [
+            Monitor("focus", self.skills.focus_check, 0.0),
+            Monitor("distraction", self.skills.distraction_check, 300.0),
+            Monitor("routines", self._due_routines, 0.0),
+        ]
 
         self.transcriber = None
         self.brain = None
@@ -143,6 +150,7 @@ class Assistant:
         self.brain = Brain()
         self.speaker = Speaker()
         self.router = router.load()
+        self.skills.ask = self.brain.stream_private
 
     def _worker(self) -> None:
         try:
@@ -218,7 +226,8 @@ class Assistant:
         timer = TurnTimer(utterance.ended_at)
         timer.mark("silence")
         self._state("transcribing")
-        text = self.transcriber.transcribe(audio)
+        self.transcriber.words = [w["means"] for w in self.skills.words()][:40]
+        text = self.skills.fix(self.transcriber.transcribe(audio))
         timer.mark("stt")
         if not text:
             self._state(self._rest_state())
@@ -411,8 +420,10 @@ class Assistant:
         """Elige quién responde. No ejecuta nada: puede descartarse sin consecuencias."""
         if (special := self._special_command(command)) is not None:
             return Decision("special", special)
+        if (cmd := self.skills.parse(command)) is not None:
+            return Decision("skills", lambda: self._dispatch_command(cmd), cmd.action in EARLY)
         if (cmd := agenda.parse(command, self.store)) is not None:
-            return Decision("agenda", cmd.run)
+            return Decision("agenda", self.skills.watch(cmd))
         if (asked := library.question(command)) is not None:
             return Decision("documents", lambda: self._ask_documents(command, asked))
 
@@ -446,17 +457,18 @@ class Assistant:
         if self._timer is not None:
             self._timer.route = name
 
-    def _dispatch_command(self, cmd: Command) -> str:
+    def _dispatch_command(self, cmd: Command) -> Reply:
         """Aplica la política de seguridad a una orden que Mr. C dio con sus palabras."""
         self._note(action=cmd.action)
-        t = safety.tier(cmd.action) if cmd.action else safety.LOW
+        t = self.skills.risk(cmd)
         if safety.needs_confirm(t):
             self.pending = Pending(t, run=cmd.run, action=cmd.action, args=cmd.args)
             self._note(outcome="pending")
             spec = agent.ACTIONS.get(cmd.action)
-            return safety.confirm_prompt(t, spec["phrase"](cmd.args) if spec else "esa acción")
+            what = f"correr la rutina {cmd.args['name']}" if cmd.action == "routine" else "esa acción"
+            return safety.confirm_prompt(t, spec["phrase"](cmd.args) if spec else what)
         try:
-            result, outcome = cmd.run(), "ok"
+            result, outcome = self.skills.watch(cmd)(), "ok"
         except Exception as exc:  # noqa: BLE001
             log.exception("Falló la orden %s", cmd.action)
             result, outcome = "No pude hacerlo, Mr. C. Quedó anotado el error.", f"error: {exc}"
@@ -608,6 +620,10 @@ class Assistant:
         ok = voiceid.enroll(samples)
         self._reply("Listo, ya reconozco tu voz, Mr. C." if ok
                     else "No pude aprender tu voz esta vez, Mr. C.")
+
+    def _due_routines(self) -> list[str]:
+        """Las que tienen hora. Solo llevan pasos que no piden permiso: eso se revisó al guardarlas."""
+        return [self.skills.run_routine(r) for r in self.skills.due()]
 
     def _start_watch(self) -> str:
         if not config.VISION_ENABLED:

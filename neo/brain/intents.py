@@ -7,8 +7,8 @@ from dataclasses import dataclass, field
 
 from neo.memory import facts as memory
 from neo.memory import learning, reminders
+from neo.system import nodo, vision, web
 from neo.system import pc_control as pc
-from neo.system import vision, web
 from neo.text import digits, normalize, strip_courtesy
 
 
@@ -29,6 +29,7 @@ class Command:
     prompt: str = ""
     action: str = ""
     args: dict = field(default_factory=dict)
+    tier: str = ""  # solo si el riesgo depende de lo que lleva dentro (una rutina)
 
 
 _FILLER = {
@@ -64,7 +65,7 @@ def _clean_target(words: list[str]) -> str:
     return " ".join(w for w in words if w not in _FILLER).strip()
 
 
-_DIAS = ("lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo")
+_DIAS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 _MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
           "agosto", "septiembre", "octubre", "noviembre", "diciembre")
 
@@ -208,6 +209,15 @@ def parse(text: str) -> Command | None:
     # --- mostrar escritorio ---
     if "escritorio" in words and any(w in words for w in ("muestra", "muestrame", "ve", "ir", "ensena")):
         return Command("do", pc.show_desktop, action="show_desktop")
+
+    # --- Nodo: instalar y actualizar juegos ---
+    if re.search(r"\b(actualiza|actualizame|actualizar)\b.*\b(juegos?|nodo)\b", n):
+        return Command("do", nodo.update_games, action="update_games")
+    if first in ("instala", "instalame", "instalar") and len(words) > 1:
+        target = _clean_target(words[1:])
+        if target and nodo.match(target):
+            return Command("do", lambda t=target: nodo.install_game(t),
+                           action="install_game", args={"name": target})
 
     # --- abrir app ---
     names_app = first in ("abre", "abreme", "abrir", "cierra", "cerrar") or not _NOT_AN_APP.search(n)

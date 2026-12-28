@@ -10,6 +10,7 @@ import customtkinter as ctk
 
 from neo import config, logsetup, worker
 from neo.assistant import Assistant
+from neo.ui import hotkey
 from neo.ui import tray as tray_ui
 from neo.ui.window import MainWindow
 
@@ -33,7 +34,7 @@ def main() -> None:
 
     window = MainWindow(root, events, overlay=config.OVERLAY_ENABLED, on_ready=on_ready,
                         on_submit=assistant.submit_text, on_pause=assistant.toggle_pause,
-                        on_state=on_state)
+                        on_state=on_state, skills=assistant.skills)
 
     def quit_app() -> None:
         assistant.stop()
@@ -49,9 +50,12 @@ def main() -> None:
         on_overlay=lambda: root.after(0, lambda: window.set_overlay(not window.overlay_visible)),
         overlay_visible=lambda: window.overlay_visible,
         on_panel=lambda: webbrowser.open(f"http://127.0.0.1:{config.PANEL_PORT}"),
+        on_palette=lambda: root.after(0, window.open_palette),
         on_quit=quit_app,
     )
     threading.Thread(target=tray.run, name="neo-tray", daemon=True).start()
+    # Un hilo que no es el de Tk solo deja el aviso; la ventana lo recoge.
+    hotkey.listen(config.PALETTE_HOTKEY, lambda: events.put(("palette", "")))
     assistant.start()
     background = worker.spawn()
 

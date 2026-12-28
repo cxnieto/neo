@@ -3,8 +3,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from neo.system import nodo, web
 from neo.system import pc_control as pc
-from neo.system import web
 
 # Esquema de herramientas (formato OpenAI/Ollama) que se ofrece al modelo.
 TOOLS: list[dict[str, Any]] = [
@@ -20,6 +20,26 @@ TOOLS: list[dict[str, Any]] = [
                 },
                 "required": ["name"],
             },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "install_game",
+            "description": "Pide instalar un juego de Mr. C con Nodo. Él lo acepta en la ventana de Nodo.",
+            "parameters": {
+                "type": "object",
+                "properties": {"name": {"type": "string", "description": "Nombre del juego, p. ej. 'Wickwarden'."}},
+                "required": ["name"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "update_games",
+            "description": "Actualiza los juegos y apps instalados con Nodo.",
+            "parameters": {"type": "object", "properties": {}},
         },
     },
     {
@@ -193,6 +213,8 @@ _HANDLERS: dict[str, Callable[..., str]] = {
     "take_screenshot": pc.take_screenshot,
     "open_url": pc.open_url,
     "show_desktop": pc.show_desktop,
+    "install_game": nodo.install_game,
+    "update_games": nodo.update_games,
     "search_files": pc.search_files,
     "get_weather": web.weather,
     "web_search": web.web_search,

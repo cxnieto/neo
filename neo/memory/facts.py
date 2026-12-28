@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from collections.abc import Iterable
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
@@ -92,6 +93,11 @@ class Memory:
                 )
                 conn.commit()
         return removed
+
+    def remove(self, ids: Iterable[int]) -> None:
+        with closing(self._connect()) as conn:
+            conn.executemany("DELETE FROM facts WHERE id = ?", [(i,) for i in ids])
+            conn.commit()
 
     def as_prompt_block(self, limit: int | None = None) -> str:
         facts = self.all(limit=limit or config.MEMORY_MAX_FACTS)

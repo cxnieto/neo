@@ -12,13 +12,17 @@
 NEO runs **on your PC, with no API keys required**. The cloud is off unless you turn it on. It listens
 continuously, wakes up on "Neo, …", transcribes with Whisper, thinks with a local LLM
 and **answers out loud while it is still thinking**. It controls the PC, remembers
-facts about you, reads the screen and lives in the system tray with an optional HUD.
+facts about you, reads the screen and lives in the system tray with an optional overlay.
 
 > Personal project by **Christian Xavier Nieto** ([@cxnieto](https://github.com/cxnieto)).
 > Versión en español: [README.es.md](README.es.md).
 
 <p align="center">
   <img src="img/neo-ui.png" alt="NEO main window: live orb, status, telemetry and conversation" width="760">
+</p>
+
+<p align="center">
+  <img src="img/neo-panel.png" alt="NEO panel: the day on one line, a focus session and notes" width="760">
 </p>
 
 <p align="center">
@@ -66,6 +70,26 @@ Anything else is prepared but not said or done until 600 ms; if you keep talking
 | [llm-relay](https://github.com/cxnieto/llm-relay) | Optional cloud, with a daily spending limit |
 | [evalgate](https://github.com/cxnieto/evalgate) | CI fails if NEO understands orders worse than before |
 
+## What 2.0 borrows, and from whom
+
+I went through about twenty assistants, launchers and dictation tools and kept one idea from each family. Everything
+here runs on the PC and works by voice, from the palette and from the panel.
+
+| Say or type | What happens | Where the idea comes from |
+|---|---|---|
+| "Study mode" | A **routine** of yours runs: several orders behind one sentence, by voice or at a set time | Alexa routines, Siri Shortcuts |
+| "My day" | Weather, what is due, reminders and open notes, in one breath | Alexa+ and ChatGPT briefings |
+| "Focus me for 50 minutes on Networks" | A timer. It speaks up if YouTube or similar is in front of you | Raycast Focus, Pomodoro apps |
+| "Translate what I copied into English" | The local model works on the clipboard and leaves the result there. Also summarize, explain, fix, shorten | PowerToys Advanced Paste, Granola recipes |
+| Ctrl + Alt + Space | The **palette**: routines, recent orders, snippets and a calculator from any program | Raycast, PowerToys Command Palette, Flow Launcher |
+| "Paste my signature" | Snippets with `{fecha}`, `{hora}` and `{copiado}` | Espanso, Wispr Flow |
+| "When you hear versel, it's Vercel" | A dictionary for names Whisper gets wrong | Wispr Flow, Superwhisper, Aqua Voice |
+| "Undo that" | Volume, memory, notes, agenda and routines go back | My own |
+| "Window to the left", "take a note: …", "what is 15% of 80" | Small things that should not need a model | Talon, AutoHotkey, OVOS and Leon skills |
+
+NEO checks every step of a routine before saving it. A routine with a time may only contain steps that need no
+permission, and shutting down the PC can never be part of one. Orders are in Spanish; the table translates them.
+
 ## Features
 
 | Area | What NEO does |
@@ -74,7 +98,7 @@ Anything else is prepared but not said or done until 600 ms; if you keep talking
 | Brain | Local Ollama model kept warm in VRAM, bounded context. Optional cloud that only ever receives your question |
 | Study | "What's due this week?", "when is the midterm?", "what do my notes say about normalization?" with the page |
 | Classes | Drop a recording in the panel; review the deadlines it found; export them as `.ics` |
-| Panel | History, latency per stage, errors, orders per day, and ✓/✗ to say if NEO got it right |
+| Panel | Your day on one line, routines, notes, editable memory, history, latency per stage and ✓/✗ to say if NEO got it right |
 | PC control | Open/close apps (Start Menu index), volume, media keys, dictation, URLs, file search, lock/sleep/restart/shutdown |
 | Agent | Multi-step plans from one sentence, confirmed by voice, learned from approved examples |
 | Memory | Long-term facts, conversation history across sessions, aliases ("when I say the browser, open Brave") |
@@ -89,7 +113,7 @@ Anything else is prepared but not said or done until 600 ms; if you keep talking
 The interface is built to read at a glance from across the desk:
 
 - **The orb is the status.** An iridescent core (three color currents mixing, Siri-style)
-  inside a JARVIS-style HUD ring. Each state has its own palette and motion: it breathes
+  inside a thin instrument ring. Each state has its own color, and the word under the orb takes it and motion: it breathes
   at rest, follows your voice while listening, spins a comet arc while thinking and
   emits waves while speaking. The core reacts to the real audio level of the mic and of
   NEO's voice. Rendered with numpy + Pillow (~4 ms per frame); it stops drawing when the

@@ -45,6 +45,11 @@ class Reminders:
             conn.commit()
             return int(cur.lastrowid)
 
+    def pending(self, until: datetime) -> list[dict]:
+        with closing(self._connect()) as conn:
+            return [dict(r) for r in conn.execute("SELECT id, text, due FROM reminders WHERE done = 0 AND due <= ? "
+                                                  "ORDER BY due", (until.isoformat(timespec="seconds"),))]
+
     def due_now(self, now: datetime | None = None) -> list[str]:
         """Devuelve los recordatorios vencidos y los marca como entregados."""
         now = now or datetime.now()

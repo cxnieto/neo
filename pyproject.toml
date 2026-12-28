@@ -1,6 +1,6 @@
 [project]
 name = "neo"
-version = "2.0.0b1"
+version = "2.0.0"
 description = "Local Spanish voice assistant for Windows: Whisper + Ollama + Piper"
 readme = "README.md"
 requires-python = ">=3.12"

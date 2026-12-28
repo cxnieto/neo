@@ -39,6 +39,21 @@ CREATE TABLE IF NOT EXISTS deadlines (
     title TEXT NOT NULL, due TEXT NOT NULL, status TEXT NOT NULL, source TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS deadlines_due ON deadlines (due);
+CREATE TABLE IF NOT EXISTS routines (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, key TEXT NOT NULL UNIQUE, steps TEXT NOT NULL,
+    at TEXT NOT NULL DEFAULT '', days TEXT NOT NULL DEFAULT '', ran TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS focus (
+    id INTEGER PRIMARY KEY, start TEXT NOT NULL, minutes INTEGER NOT NULL, what TEXT NOT NULL DEFAULT '',
+    spent INTEGER NOT NULL DEFAULT 0, closed INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS notes (
+    id INTEGER PRIMARY KEY, at TEXT NOT NULL, text TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS snippets (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, key TEXT NOT NULL UNIQUE, text TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS words (id INTEGER PRIMARY KEY, heard TEXT NOT NULL UNIQUE, means TEXT NOT NULL);
 """
 # Por qué falló un turno. "" = no falló o no se sabe.
 REASONS = ("", "corte", "transcripcion", "activacion", "ruta", "dato", "llm", "herramienta", "voz", "permiso",
@@ -75,6 +90,23 @@ class Store:
     def rows(self, sql: str, *values: Any) -> list[dict]:
         with self._lock:
             return [dict(r) for r in self._db.execute(sql, values)]
+
+    def run(self, sql: str, *values: Any) -> sqlite3.Cursor:
+        return self._write(sql, *values)
+
+    def restore(self, table: str, rows: list[dict]) -> None:
+        """Deja una tabla como estaba. La usa "deshaz eso"; ``table`` nunca viene de fuera."""
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                self._db.execute(f"DELETE FROM {table}")
+                for row in rows:
+                    self._db.execute(f"INSERT INTO {table} ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})",
+                                     tuple(row.values()))
+                self._db.execute("COMMIT")
+            except BaseException:
+                self._db.execute("ROLLBACK")
+                raise
 
     def _write(self, sql: str, *values: Any) -> sqlite3.Cursor:
         with self._lock:

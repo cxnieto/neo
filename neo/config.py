@@ -203,6 +203,12 @@ VOICEID_FAIL_OPEN: bool = os.getenv("VOICEID_FAIL_OPEN", "1") == "1"
 # Visión continua (vigilar la pantalla). On-demand; default off.
 VISION_WATCH_INTERVAL: int = int(os.getenv("VISION_WATCH_INTERVAL", "60"))  # s
 
+# Paleta: el atajo que la abre desde cualquier programa. Vacío = sin atajo.
+PALETTE_HOTKEY: str = os.getenv("PALETTE_HOTKEY", "ctrl+alt+space")
+# Durante un enfoque, NEO avisa si la ventana de delante tiene una de estas palabras en el título.
+DISTRACTIONS: list[str] = [w.strip().lower() for w in os.getenv(
+    "DISTRACTIONS", "youtube,tiktok,instagram,facebook,twitch,netflix,reddit,steam").split(",") if w.strip()]
+
 # Barge-in: interrumpir a NEO mientras habla diciendo la wake word.
 BARGEIN_ENABLED: bool = os.getenv("BARGEIN_ENABLED", "1") == "1"
 

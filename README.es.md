@@ -12,13 +12,17 @@
 NEO corre **en tu PC, sin claves de API**. La nube está apagada salvo que la actives. Escucha de forma continua,
 se activa con "Neo, …", transcribe con Whisper, piensa con un LLM local y **responde en
 voz alta mientras todavía está pensando**. Controla la PC, recuerda cosas de ti, lee la
-pantalla y vive en la bandeja del sistema con un HUD opcional.
+pantalla y vive en la bandeja del sistema con un overlay opcional.
 
 > Proyecto personal de **Christian Xavier Nieto** ([@cxnieto](https://github.com/cxnieto)).
 > English version: [README.md](README.md).
 
 <p align="center">
   <img src="img/neo-ui.png" alt="Ventana de NEO: orbe en vivo, estado, telemetría y conversación" width="760">
+</p>
+
+<p align="center">
+  <img src="img/neo-panel.png" alt="Panel de NEO: el día en una línea, una sesión de enfoque y notas" width="760">
 </p>
 
 <p align="center">
@@ -66,6 +70,26 @@ prepara, pero no se dice ni se hace hasta los 600 ms; si sigues hablando, el bor
 | [llm-relay](https://github.com/cxnieto/llm-relay) | Nube opcional, con tope diario de gasto |
 | [evalgate](https://github.com/cxnieto/evalgate) | El CI falla si NEO entiende las órdenes peor que antes |
 
+## Qué toma la 2.0, y de quién
+
+Revisé unos veinte asistentes, lanzadores y programas de dictado, y me quedé con una idea de cada familia. Todo corre en
+la PC y funciona por voz, desde la paleta y desde el panel.
+
+| Di o escribe | Qué pasa | De dónde sale la idea |
+|---|---|---|
+| "Modo estudio" | Corre una **rutina** tuya: varias órdenes en una frase, por voz o a una hora | Rutinas de Alexa, Atajos de Siri |
+| "Mi día" | Clima, entregas, recordatorios y notas, de una vez | Resúmenes de Alexa+ y ChatGPT |
+| "Enfócame 50 minutos en Redes" | Un cronómetro. Avisa si tienes YouTube o algo parecido delante | Raycast Focus, apps Pomodoro |
+| "Traduce lo que copié al inglés" | El modelo local trabaja con el portapapeles y deja ahí el resultado. También resume, explica, corrige y acorta | PowerToys Advanced Paste, recetas de Granola |
+| Ctrl + Alt + Espacio | La **paleta**: rutinas, órdenes recientes, plantillas y calculadora desde cualquier programa | Raycast, Command Palette de PowerToys, Flow Launcher |
+| "Pega mi firma" | Plantillas con `{fecha}`, `{hora}` y `{copiado}` | Espanso, Wispr Flow |
+| "Cuando oigas versel es Vercel" | Un diccionario para los nombres que Whisper oye mal | Wispr Flow, Superwhisper, Aqua Voice |
+| "Deshaz eso" | Vuelven atrás el volumen, la memoria, las notas, la agenda y las rutinas | Mía |
+| "Ventana a la izquierda", "toma nota: …", "¿cuánto es 15% de 80?" | Cosas pequeñas que no necesitan un modelo | Talon, AutoHotkey, OVOS y Leon |
+
+NEO revisa cada paso de una rutina antes de guardarla. Con hora solo valen pasos que no piden permiso, y apagar la PC
+nunca puede ir en una.
+
 ## Qué hace
 
 | Área | Qué hace NEO |
@@ -74,7 +98,7 @@ prepara, pero no se dice ni se hace hasta los 600 ms; si sigues hablando, el bor
 | Cerebro | Modelo de Ollama fijo en VRAM, contexto acotado. Nube opcional que solo recibe tu pregunta |
 | Estudio | "¿Qué entrego esta semana?", "¿cuándo es el parcial?", "¿qué dicen mis apuntes sobre normalización?" con la página |
 | Clases | Sube una grabación al panel, revisa las entregas que encontró y expórtalas como `.ics` |
-| Panel | Historial, latencia por etapa, errores, órdenes por día y ✓/✗ para decir si NEO acertó |
+| Panel | Tu día en una línea, rutinas, notas, memoria editable, historial, latencia por etapa y ✓/✗ para decir si NEO acertó |
 | Control de la PC | Abrir/cerrar apps (índice del menú Inicio), volumen, multimedia, dictado, URLs, buscar archivos, bloquear/suspender/reiniciar/apagar |
 | Agente | Planes de varios pasos desde una frase, confirmados por voz y aprendidos de ejemplos aprobados |
 | Memoria | Hechos de largo plazo, historial entre sesiones, alias ("cuando diga el navegador, abre Brave") |
@@ -82,15 +106,15 @@ prepara, pero no se dice ni se hace hasta los 600 ms; si sigues hablando, el bor
 | Proactividad | Batería baja y recordatorios sin wake word |
 | Internet | Clima (Open-Meteo) y respuestas rápidas (DuckDuckGo), sin claves |
 | Seguridad | Niveles de riesgo, "confirmo" estricto para HIGH, huella de voz, freno de pánico, auditoría |
-| Interfaz | HUD en Tkinter con orbe animado, icono de bandeja, overlay siempre visible |
+| Interfaz | Ventana con orbe animado y lo que viene hoy, paleta con atajo global, icono de bandeja, overlay |
 
 ## Diseño
 
 La interfaz está hecha para leerse de un vistazo desde lejos:
 
 - **El orbe es el estado.** Un núcleo iridiscente (tres corrientes de color que se
-  mezclan, estilo Siri) dentro de un anillo HUD estilo JARVIS. Cada estado tiene su
-  paleta y su movimiento: respira en reposo, sigue tu voz al escuchar, gira un arco al
+  mezclan, estilo Siri) dentro de un anillo fino. Cada estado tiene su
+  color, que toma la palabra bajo el orbe, y su movimiento: respira en reposo, sigue tu voz al escuchar, gira un arco al
   pensar y emite ondas al hablar. El núcleo reacciona al nivel real del micrófono y de
   la voz de NEO. Se dibuja con numpy + Pillow (~4 ms por frame) y deja de dibujar si la
   ventana está oculta: en la bandeja no gasta CPU.

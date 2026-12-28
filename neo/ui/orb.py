@@ -26,7 +26,7 @@ class Ring:
 
 @dataclass(frozen=True)
 class Appearance:
-    color: str                       # hex de la paleta Dracula
+    color: str                       # hex de theme.py
     core: float                      # radio del núcleo [0,1]
     arc: float | None = None         # ángulo inicial del arco en grados [0,360), None = sin arco
     arc_extent: float = 90.0         # longitud del arco en grados
