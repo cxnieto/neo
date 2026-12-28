@@ -9,6 +9,9 @@ def main() -> int:
         from neo.worker import main as run
     elif "--setup" in sys.argv:
         from neo.setup import main as run
+    elif "--bench" in sys.argv:
+        from neo.bench import main as bench
+        return bench(["auto"])
     elif "--smoke" in sys.argv:
         from neo.smoke import main as run
     else:

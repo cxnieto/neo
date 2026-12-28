@@ -180,3 +180,24 @@ def test_the_day_routines_and_memory(parts, tmp_path, monkeypatch):
         assert client.get("/api/memory").json()[kind] == []
     assert client.delete("/api/memory/turns/1").status_code == 404
     assert client.post("/api/notes", json={"text": "x"}, headers={"x-neo": "0"}).status_code == 403
+
+
+def test_measuring_from_the_panel(parts, tmp_path, monkeypatch):
+    _, _, client = parts
+    from neo.panel import app, measuring
+
+    folder = tmp_path / "results"
+    fake = "import json,sys,pathlib;p=pathlib.Path(sys.argv[1]);" \
+           "p.joinpath('progress.json').write_text(json.dumps({'done':60,'of':60}));" \
+           "p.joinpath('2026-01-01-x.json').write_text(json.dumps({'machine':{'voice':'piper'},'summary':{'right':50},'results':[]}))"
+    real = measuring.subprocess.Popen
+    command = [measuring.sys.executable, "-c", fake, str(folder)]
+    monkeypatch.setattr(measuring.subprocess, "Popen", lambda _c, **_k: real(command))
+    monkeypatch.setattr(app, "Measuring", lambda: measuring.Measuring(folder))
+    client = TestClient(create_app(*parts[:2]), base_url="http://127.0.0.1:8020", headers={"x-neo": "1"})
+    assert client.get("/api/measure").json()["last"] is None
+    assert client.post("/api/measure").json()["running"]
+    assert client.post("/api/measure").status_code == 400  # una a la vez
+    while (state := client.get("/api/measure").json())["running"]:
+        pass
+    assert (state["done"], state["error"], state["last"]["summary"]) == (60, "", {"right": 50})

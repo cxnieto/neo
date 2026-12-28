@@ -209,8 +209,10 @@ PALETTE_HOTKEY: str = os.getenv("PALETTE_HOTKEY", "ctrl+alt+space")
 DISTRACTIONS: list[str] = [w.strip().lower() for w in os.getenv(
     "DISTRACTIONS", "youtube,tiktok,instagram,facebook,twitch,netflix,reddit,steam").split(",") if w.strip()]
 
-# Barge-in: interrumpir a NEO mientras habla diciendo la wake word.
+# Barge-in: interrumpir a NEO mientras habla. "Neo" y "para" cortan siempre; una frase sin "Neo" corta si trae
+# BARGEIN_WORDS palabras que no sean las que NEO está diciendo (se oye a sí mismo). 0 = solo "Neo".
 BARGEIN_ENABLED: bool = os.getenv("BARGEIN_ENABLED", "1") == "1"
+BARGEIN_WORDS: int = int(os.getenv("BARGEIN_WORDS", "3"))
 
 # Overlay HUD: orbe flotante always-on-top.
 OVERLAY_ENABLED: bool = os.getenv("OVERLAY_ENABLED", "0") == "1"

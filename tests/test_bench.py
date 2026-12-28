@@ -1,6 +1,8 @@
 """El banco de pruebas y la preparación, sin modelos ni descargas reales."""
 import hashlib
 import json
+import tempfile
+import unittest
 import wave
 from pathlib import Path
 from types import SimpleNamespace
@@ -41,8 +43,6 @@ class TestMeasure(AssistantTestCase):
             return bench.measure(self.a, tmp, rows, realtime=False)
 
     def test_mide_la_orden_y_la_compara(self) -> None:
-        import tempfile
-
         tmp = Path(tempfile.mkdtemp())
         recording(tmp / "01.wav", (300, 0), (900, 900))
         recording(tmp / "02.wav", (300, 0), (900, 900))
@@ -122,3 +122,32 @@ def test_descarga_el_modelo_que_falta():
 
 def test_el_informe_se_guarda_como_json():
     json.dumps(bench.machine())
+
+
+class TestAuto(unittest.TestCase):
+    def test_hace_las_voces_y_cuenta_como_le_fue(self) -> None:
+        made: list[str] = []
+
+        class Piper:
+            def __init__(self, *_a):
+                pass
+
+            def synth(self, text):
+                made.append(text)
+                return np.full(22050, 900, np.int16), 22050
+
+            def close(self):
+                made.append("close")
+
+        out, data = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
+        with patch("neo.audio.tts.PiperProcess", Piper), patch.object(bench, "DATA_DIR", data), \
+                patch.object(bench, "run", side_effect=lambda _f, _o, voice, told: told(3) or int(voice != "piper")):
+            self.assertEqual(bench.auto(out), 0)
+        self.assertEqual((len(made), made[0], made[-1]), (61, "Neo, sube el volumen", "close"))
+        pcm = bench.read_wav(data / "bench-piper" / "01.wav")
+        self.assertEqual((len(pcm), int(pcm[0]), int(pcm[-1])), (20000, 0, 900))
+        self.assertEqual(json.loads((out / "progress.json").read_text())["done"], 60)
+        with patch("neo.audio.tts.PiperProcess", side_effect=OSError("no hay voz")), \
+                patch.object(bench, "DATA_DIR", Path(tempfile.mkdtemp())):
+            self.assertEqual(bench.auto(out), 1)
+        self.assertIn("no hay voz", (out / "progress.json").read_text())

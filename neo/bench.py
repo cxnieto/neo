@@ -1,16 +1,20 @@
-"""Mide NEO con tu voz, etapa por etapa, y deja un informe que se puede repetir.
+"""Mide NEO, etapa por etapa, y deja un informe que se puede repetir.
 
+    python -m neo.bench auto       lo mide solo, con la voz de Piper; también está en el panel, en Rendimiento
     python -m neo.bench record     graba las 60 frases de neo/data/bench.jsonl (unos 10 minutos)
     python -m neo.bench run        las pasa por NEO en tiempo real y escribe bench/results/
 
 Usa los modelos y el altavoz de verdad, pero no abre, cierra ni apaga nada: las acciones se
-sustituyen. El audio entra al mismo ritmo que por el micrófono, así que la espera de silencio
-también cuenta. Las grabaciones se quedan en tu carpeta de datos y no van al repositorio.
+sustituyen, y con la voz de Piper el altavoz calla. El audio entra al mismo ritmo que por el
+micrófono, así que la espera de silencio también cuenta. Las grabaciones se quedan en tu carpeta
+de datos y no van al repositorio.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import logging
+import os
 import platform
 import re
 import subprocess
@@ -19,6 +23,7 @@ import tempfile
 import threading
 import time
 import wave
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -26,11 +31,12 @@ from unittest.mock import patch
 
 import numpy as np
 
-from neo import __version__, config
+from neo import __version__, config, logsetup
 from neo.paths import BASE_DIR, DATA_DIR
 from neo.store import Store, percentile
 from neo.text import normalize
 
+RESULTS = DATA_DIR / "bench" / "results"
 PHRASES = Path(__file__).with_name("data") / "bench.jsonl"
 STAGES = ("silence", "stt", "decide", "answer", "first_audio")
 _SAFE = {"open_app": "Abierto.", "close_app": "Cerrado.", "set_volume": "Volumen al 50 por ciento.",
@@ -95,13 +101,35 @@ def record(folder: Path) -> int:
         with sd.InputStream(samplerate=config.SAMPLE_RATE, channels=1, dtype="int16",
                             callback=lambda data, *_a, blocks=blocks: blocks.append(data[:, 0].copy())):
             input("   grabando... Enter al terminar ")
-        with wave.open(str(path), "wb") as out:
-            out.setnchannels(1)
-            out.setsampwidth(2)
-            out.setframerate(config.SAMPLE_RATE)
-            out.writeframes(np.concatenate(blocks).tobytes())
+        save_wav(path, np.concatenate(blocks))
     print(f"Listo: {len(list(folder.glob('*.wav')))} grabaciones en {folder}")
     return 0
+
+
+def save_wav(path: Path, pcm: np.ndarray) -> None:
+    with wave.open(str(path), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(config.SAMPLE_RATE)
+        out.writeframes(pcm.astype(np.int16).tobytes())
+
+
+def synthesize(folder: Path) -> None:
+    """Las mismas frases con la voz de NEO. Una voz limpia y sin cuarto: el tiempo vale, el oído no se sabe."""
+    from neo.audio.tts import PiperProcess
+
+    folder.mkdir(parents=True, exist_ok=True)
+    piper = PiperProcess(Path(config.PIPER_EXE), Path(config.PIPER_VOICE))
+    try:
+        for i, row in enumerate(phrases(), 1):
+            if (path := folder / f"{i:02d}.wav").exists():
+                continue
+            pcm, rate = piper.synth(f"Neo, {row['text']}".replace("...", ", "))
+            at = np.arange(0, len(pcm), rate / config.SAMPLE_RATE)
+            voice = np.interp(at, np.arange(len(pcm)), pcm)
+            save_wav(path, np.concatenate([np.zeros(config.SAMPLE_RATE // 4), voice]))
+    finally:
+        piper.close()
 
 
 # ---------- medir ----------
@@ -117,7 +145,8 @@ def play(assistant: Any, pcm: np.ndarray, realtime: bool = True) -> None:
         listener.feed(pcm[i:i + size])
 
 
-def measure(assistant: Any, folder: Path, rows: list[dict[str, str]], realtime: bool = True) -> list[dict]:
+def measure(assistant: Any, folder: Path, rows: list[dict[str, str]], realtime: bool = True,
+            told: Callable[[int], None] = lambda _n: None) -> list[dict]:
     worker = threading.Thread(target=assistant.work, daemon=True)
     worker.start()
     out = []
@@ -140,6 +169,7 @@ def measure(assistant: Any, folder: Path, rows: list[dict[str, str]], realtime: 
                     "words": words, "outcome": turns[0]["outcome"] if turns else "missed",
                     "spans": turns[0]["spans"] if turns else {}})
         first = out[-1]["spans"].get("first_audio")
+        told(i)
         print(f"{i:02d} {'ok ' if out[-1]['did'] == row['intent'] else 'MAL'} {first or '—':>6} ms  {row['text']}")
     assistant.utterances.put(None)
     worker.join(10)
@@ -201,7 +231,7 @@ def markdown(report: dict[str, Any]) -> str:
     return "\n".join(out) + "\n"
 
 
-def run(folder: Path, out: Path) -> int:
+def run(folder: Path, out: Path, voice: str = "own", told: Callable[[int], None] = lambda _n: None) -> int:
     if not any(folder.glob("*.wav")):
         print(f"No hay grabaciones en {folder}. Empieza con: python -m neo.bench record", file=sys.stderr)
         return 2
@@ -222,18 +252,21 @@ def run(folder: Path, out: Path) -> int:
                 patch.object(vision, "look", lambda *_a: "Veo un editor de código.")]
     for p in patches:
         p.start()
+    if voice == "piper":
+        from neo.audio import tts
+        patches.append(patch.object(tts, "VOLUME", 0))
     assistant = Assistant(lambda *_a: None, Store(Path(tempfile.mkdtemp()) / "bench.db"))
     try:
         assistant.load()
         if assistant.brain.trouble:
             print(assistant.brain.trouble, file=sys.stderr)
             return 1
-        results = measure(assistant, folder, phrases())
+        results = measure(assistant, folder, phrases(), told=told)
     finally:
         assistant.stop()
         for p in patches:
             p.stop()
-    report = {"machine": machine(), "summary": summary(results), "results": results}
+    report = {"machine": machine() | {"voice": voice}, "summary": summary(results), "results": results}
     out.mkdir(parents=True, exist_ok=True)
     name = f"{report['machine']['date'][:16].replace(':', '')}-{report['machine']['commit']}"
     (out / f"{name}.json").write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", "utf-8")
@@ -242,14 +275,40 @@ def run(folder: Path, out: Path) -> int:
     return 0
 
 
+def auto(out: Path) -> int:
+    """Todo sin grabar nada. El panel lee el avance en ``progress.json``."""
+    out.mkdir(parents=True, exist_ok=True)
+    folder, progress, total = DATA_DIR / "bench-piper", out / "progress.json", len(phrases())
+
+    def told(n: int, **more: Any) -> None:
+        progress.write_text(json.dumps({"done": n, "of": total, "pid": os.getpid(), **more}), "utf-8")
+
+    told(0)
+    try:
+        synthesize(folder)
+        code = run(folder, out, "piper", told)
+        told(total, code=code, **({} if code == 0 else {"error": "NEO no pudo arrancar; mira bench.log"}))
+    except Exception as e:  # noqa: BLE001
+        logging.getLogger("neo.bench").exception("La medición falló")
+        told(0, code=1, error=str(e))
+        return 1
+    return code
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="neo.bench", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("record", "run"))
+    parser.add_argument("command", choices=("auto", "record", "run"))
     parser.add_argument("--folder", type=Path, default=DATA_DIR / "bench")
-    parser.add_argument("--out", type=Path, default=BASE_DIR / "bench" / "results")
+    parser.add_argument("--out", type=Path, default=RESULTS)
     ns = parser.parse_args(argv)
+    if ns.command == "auto":
+        logsetup.configure(name="bench.log")
+    if sys.stdout is None:  # un .exe de ventana no tiene consola
+        sys.stdout = sys.stderr = open(os.devnull, "w", encoding="utf-8")
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if ns.command == "auto":
+        return auto(ns.out)
     return record(ns.folder) if ns.command == "record" else run(ns.folder, ns.out)
 
 

@@ -40,6 +40,7 @@ _SYNTH_TIMEOUT = 30.0  # s máximos para que Piper devuelva una frase
 _MAX_PIPER_FAILURES = 3
 _CACHED = 128          # frases ya sintetizadas que se guardan
 _CACHED_CHARS = 60     # solo las cortas: las que NEO repite ("Listo.", "¿Dime, Mr. C?")
+VOLUME = 1             # 0 = habla en silencio (``neo.bench auto``): mide lo mismo sin molestar
 COMMON = ("Listo.", "¿Dime, Mr. C?", "Cancelado, Mr. C. Aquí me detengo.", "Entendido, Mr. C. Lo dejo así.",
           "Silencio activado.", "Silencio quitado.", "Mostrando el escritorio.")
 _MARKUP = re.compile(r"[*_#`>|~]+")
@@ -289,7 +290,7 @@ class Speaker:
                                 self.first_audio_at = time.perf_counter()
                     block = pcm[i:i + _BLOCK]
                     levels.set_out(block)
-                    stream.write(block)
+                    stream.write(block if VOLUME else np.zeros_like(block))
                 else:
                     if self._play_q.empty():
                         stream.stop()  # espera a que el buffer termine de sonar

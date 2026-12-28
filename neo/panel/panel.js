@@ -179,9 +179,25 @@ function latencyChart(stages) {
   });
   return svg;
 }
+/** Mide sin micrófono: la voz de Piper dice las frases y NEO las atiende de verdad. */
+function measureCard(m) {
+  const s = m.last?.summary, all = s?.latency.all.first_audio, orders = s?.latency.orders.first_audio, card = h("div", {class: "card"});
+  const start = h("button", {class: "main", onclick: guard(async () => { card.replaceWith(measureCard(await api("/api/measure", "POST"))); })}, s ? "Medir otra vez" : "Medir");
+  card.append(h("div", {class: "row"}, h("div", {class: "grow"}, h("h2", {}, "Prueba de velocidad"),
+    h("p", {class: "dim"}, "Unos 6 minutos. Una voz sintética dice 60 frases y NEO las atiende con sus modelos de verdad, sin sonar ni tocar tu PC. Mide el tiempo; no dice si te entiende a ti.")), m.running ? null : start));
+  if (m.running) {
+    card.append(h("div", {class: "bar", role: "progressbar", "aria-valuenow": m.done, "aria-valuemax": m.of}, h("i", {style: `width:${100 * m.done / m.of}%`})),
+      h("p", {class: "dim"}, m.done ? `Frase ${m.done} de ${m.of}` : "Preparando la voz y los modelos…"));
+    setTimeout(guard(async () => { if (card.isConnected) card.replaceWith(measureCard(await api("/api/measure"))); }), 2000);
+  } else if (m.error) card.append(h("p", {}, h("span", {class: "tag bad"}, "No terminó"), " ", m.error));
+  if (s && !m.running) card.append(table([["Última prueba"], ["Mitad de las veces", 1], ["9 de cada 10", 1]], [["Todo", all], ["Órdenes directas", orders], ["Lo que piensa el modelo", s.latency.rest.first_audio]]
+    .filter(([, v]) => v).map(([name, v]) => h("tr", {}, h("td", {}, name), h("td", {class: "n"}, ms(v.p50)), h("td", {class: "n"}, ms(v.p90))))),
+    h("p", {class: "dim"}, `${m.last.machine.date.slice(0, 10)} · ${s.right} de ${s.phrases} acciones correctas · ${m.last.machine.voice === "piper" ? "voz sintética" : "tu voz"} · ${m.last.machine.gpu.split(",")[0]}`));
+  return card;
+}
 async function use() {
-  const s = await api("/api/summary"), box = $("use");
-  if (!s.turns) return box.replaceChildren(h("div", {class: "card"}, h("h2", {}, "Todavía no hay órdenes"), h("p", {}, "Di «Neo, ¿qué hora es?» y vuelve aquí.")));
+  const [s, m] = await Promise.all([api("/api/summary"), api("/api/measure")]), box = $("use");
+  if (!s.turns) return box.replaceChildren(measureCard(m), h("div", {class: "card"}, h("h2", {}, "Todavía no hay órdenes"), h("p", {}, "Di «Neo, ¿qué hora es?» y vuelve aquí.")));
   if (!s.latency[route]) route = "all";
   const stages = s.latency[route] || {}, first = stages.first_audio, tile = (v, t, sub) => h("div", {class: "card"}, h("span", {class: "dim"}, t), h("b", {}, v), h("span", {class: "dim"}, sub));
   const pick = h("select", {"aria-label": "Tipo de orden", onchange: (e) => { route = e.target.value; use(); }},
@@ -192,6 +208,7 @@ async function use() {
       tile(s.reviewed ? `${s.good} de ${s.reviewed}` : "—", "Correctas", s.reviewed ? "de las que revisaste" : "márcalas en Historial"),
       tile(first ? ms(first.p50) : "—", "Tarda en sonar", first ? `9 de cada 10: ${ms(first.p90)}` : "sin mediciones de voz"),
       tile(s.outcomes.error || 0, "Con error", "lo dijo el propio NEO")),
+    measureCard(m),
     h("div", {class: "card"}, h("h2", {}, "Órdenes por día"), daysChart(s.days)),
     h("div", {class: "card"}, h("div", {class: "row"}, h("h2", {class: "grow"}, "Cuánto tarda desde que callas"), pick),
       h("p", {class: "dim"}, "Tiempo acumulado hasta cada etapa. Barra: la mitad de las veces. Raya: 9 de cada 10."), Object.keys(stages).length ? latencyChart(stages) : h("p", {}, "Sin mediciones de voz todavía.")),

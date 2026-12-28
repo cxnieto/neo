@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import queue
+import re
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -48,6 +49,9 @@ CONFIRM_SECONDS = 12
 MAX_SPEAK_SECONDS = 90
 
 _PUNCT = ".,!?¿¡-"
+
+# Palabras que callan a NEO sin abrir un turno: solo piden silencio.
+HUSH = {"para", "parale", "basta", "callate", "silencio", "espera", "detente", "stop", "ya", "por", "favor"}
 
 # Órdenes que se cumplen sin esperar el silencio completo: no llevan datos que puedan venir
 # después ("abre..." sí los lleva) y equivocarse se arregla con otra orden.
@@ -99,6 +103,8 @@ class Assistant:
 
         self.active_until = 0.0
         self.speaking = False
+        self._saying: list[str] = []  # palabras de esta respuesta: así NEO reconoce su propio eco
+        self._cut_in = False          # lo interrumpieron hablando: el turno que viene va dirigido a él
         self.pending: Pending | None = None
         self._wake_set = {normalize(w) for w in config.WAKE_WORDS}
 
@@ -334,6 +340,7 @@ class Assistant:
                             self._mark("answer")
                             self._state("speaking")
                         spoken.append(sentence)
+                        self._saying += _words(sentence)
                         self.emit("neo_chunk", sentence)
                         self.speaker.feed(sentence)
             except Exception as exc:  # noqa: BLE001
@@ -348,6 +355,7 @@ class Assistant:
         interrupted = False
         with self._speak_lock:
             self.speaking = True
+            self._saying = []
             try:
                 self._clear_bargein()
                 if not config.BARGEIN_ENABLED:
@@ -382,7 +390,8 @@ class Assistant:
     def _finish_turn(self) -> None:
         # Si algo espera "sí/no", NEO lo oye sin repetir "Neo" durante un rato corto.
         awaiting = self.pending is not None
-        window = CONFIRM_SECONDS if awaiting else config.FOLLOWUP_SECONDS
+        window = CONFIRM_SECONDS if awaiting or self._cut_in else config.FOLLOWUP_SECONDS
+        self._cut_in = False
         self.active_until = time.monotonic() + window
         timer, self._timer = self._timer, None
         if timer is not None:
@@ -671,6 +680,7 @@ class Assistant:
 
     def _speak(self, text: str) -> None:
         with self._speak_lock:
+            self._saying = _words(text)
             self.speaking = True
             self._state("speaking")
             try:
@@ -700,8 +710,8 @@ class Assistant:
         """Espera a que termine el audio con el oído abierto.
 
         ``busy`` permite seguir esperando mientras otra fuente (el LLM en streaming)
-        todavía produce frases. Si oye la wake word corta la voz, encola el audio como
-        turno nuevo y devuelve True.
+        todavía produce frases. Si lo interrumpen corta la voz, encola el audio como turno
+        nuevo (salvo un "para") y devuelve True.
         """
         deadline = time.monotonic() + MAX_SPEAK_SECONDS
         while self.speaker.is_playing() or (busy is not None and busy()):
@@ -721,11 +731,31 @@ class Assistant:
                 # Un fragmento de barge-in fallido no debe abortar el habla.
                 log.exception("Fallo transcribiendo barge-in (ignorado)")
                 continue
-            if heard and self._has_wake(heard):
+            how = self._interruption(heard, utterance.audio)
+            if how:
                 self.speaker.stop()
-                self.utterances.put(utterance)
+                self._cut_in = how == "talk"
+                if how != "hush":
+                    self.utterances.put(utterance)
                 return True
         return False
+
+    def _interruption(self, heard: str, audio: np.ndarray) -> str:
+        """"wake", "hush" o "talk"; vacío si fue ruido o el eco de su propia voz."""
+        words = _words(heard)
+        if words and self._has_wake(heard):
+            return "wake"
+        own = [w for w in words if w not in self._saying]
+        if own and len(words) <= 3 and set(words) <= HUSH:
+            return "hush"
+        if not config.BARGEIN_WORDS or len(own) < config.BARGEIN_WORDS or len(own) * 2 <= len(words):
+            return ""
+        # Con la voz aprendida, nadie más (ni la tele) interrumpe sin decir "Neo".
+        return "talk" if not voiceid.has_profile() or voiceid.is_owner(audio) else ""
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"\w+", normalize(text))
 
 
 def _plan_steps(plan: agent.Plan) -> list[dict]:

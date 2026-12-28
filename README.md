@@ -52,6 +52,10 @@ flowchart LR
     route -. every turn .-> db
 ```
 
+**You can talk over it.** NEO hears its own voice coming out of the speakers, so it compares what it hears with what it
+is saying: its echo is ignored, "para" or "espera" silences it, and three words of something else are taken as your next
+order. If it knows your voice, nobody else, not even the TV, can interrupt it without saying "Neo".
+
 **It works during the silence.** Waiting for you to finish is the slowest part of a voice assistant. NEO
 transcribes and decides after 300 ms of silence. A safe, complete order ("turn the volume up") runs right then.
 Anything else is prepared but not said or done until 600 ms; if you keep talking, the draft is thrown away.
@@ -94,7 +98,7 @@ permission, and shutting down the PC can never be part of one. Orders are in Spa
 
 | Area | What NEO does |
 |---|---|
-| Voice loop | Continuous listening (VAD), wake word, barge-in (say "Neo" to interrupt) |
+| Voice loop | Continuous listening (VAD), wake word, barge-in: talk over it, say "para", or say "Neo" |
 | Brain | Local Ollama model kept warm in VRAM, bounded context. Optional cloud that only ever receives your question |
 | Study | "What's due this week?", "when is the midterm?", "what do my notes say about normalization?" with the page |
 | Classes | Drop a recording in the panel; review the deadlines it found; export them as `.ics` |
@@ -193,6 +197,10 @@ Every number here comes from a command in this repository.
 
 **Latency: not measured yet.** The goal is a median under one second from the end of your voice to the first sound.
 No figure is published until it comes from a real PC with a real voice:
+
+The panel measures it with one button, in *Rendimiento*: a synthetic voice says 60 phrases and NEO attends them with
+its real models, without sound and without touching the PC (`python -m neo.bench auto`). That gives honest times, but
+it does not say if NEO understands *you*. For that, with your voice:
 
 ```powershell
 .\.venv\Scripts\python.exe -m neo.bench record   # read 60 phrases aloud, about 10 minutes

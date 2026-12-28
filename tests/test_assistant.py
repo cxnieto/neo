@@ -95,7 +95,7 @@ class AssistantTestCase(unittest.TestCase):
     def setUp(self) -> None:
         self._saved = {k: getattr(config, k) for k in (
             "BARGEIN_ENABLED", "LEARNING_ENABLED", "SECURITY_AUDIT", "AGENT_ENABLED",
-            "FOLLOWUP_SECONDS", "STREAM_TTS", "METRICS_ENABLED", "ROUTER_MODE",
+            "FOLLOWUP_SECONDS", "BARGEIN_WORDS", "STREAM_TTS", "METRICS_ENABLED", "ROUTER_MODE",
         ) if hasattr(config, k)}
         config.BARGEIN_ENABLED = False
         config.LEARNING_ENABLED = False
@@ -390,6 +390,63 @@ class TestStreaming(AssistantTestCase):
         self.assertEqual(a.speaker.log[0], "Primera frase bastante larga.")
         self.assertEqual(a.speaker.log[-1], "stop")
         self.assertEqual(a.utterances.qsize(), 1)
+
+
+class TestInterruption(AssistantTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        config.BARGEIN_ENABLED = True
+        config.BARGEIN_WORDS = 3
+        self.a._saying = assistant._words("El parcial de redes es el jueves. Te conviene repasar el capítulo tres.")
+
+    def how(self, heard: str) -> str:
+        return self.a._interruption(heard, AUDIO)
+
+    def test_su_propio_eco_no_lo_calla(self) -> None:
+        for echo in ("el parcial de redes es el jueves", "te conviene repasar", "conviene repasar el capítulo",
+                     "parcial de retes es el jueves", "", "eh", "tres"):
+            self.assertEqual(self.how(echo), "", echo)
+
+    def test_para_lo_calla_y_no_abre_un_turno(self) -> None:
+        for word in ("Para.", "ya, para", "espera", "Cállate, por favor"):
+            self.assertEqual(self.how(word), "hush", word)
+        self.a._saying += ["para"]  # si lo está diciendo él, es eco
+        self.assertEqual(self.how("para"), "")
+
+    def test_hablarle_encima_lo_interrumpe(self) -> None:
+        self.assertEqual(self.how("no, mejor dime qué tengo mañana"), "talk")
+        self.assertEqual(self.how("Neo"), "wake")
+        self.assertEqual(self.how("qué va"), "")
+        config.BARGEIN_WORDS = 0
+        self.assertEqual(self.how("no, mejor dime qué tengo mañana"), "")
+
+    def test_otra_voz_no_lo_interrumpe_si_conoce_la_tuya(self) -> None:
+        with patch.object(assistant.voiceid, "has_profile", return_value=True), \
+                patch.object(assistant.voiceid, "is_owner", return_value=False):
+            self.assertEqual(self.how("noticias de última hora desde la capital"), "")
+
+    def test_lo_que_dijiste_encima_se_atiende_sin_neo(self) -> None:
+        a = self.a
+        playing = [True]
+        a.speaker.is_playing = lambda: playing[0]
+        a.speaker.stop = lambda: playing.__setitem__(0, False)
+        real = a._clear_bargein
+
+        def arrives():
+            real()
+            a.transcriber.next = "sube el volumen, por favor"
+            a.bargein_q.put(Utterance(AUDIO, finished=True))
+
+        a._clear_bargein = arrives
+        a.transcriber.next = "Neo, ¿qué hora es?"
+        a.handle_utterance(Utterance(AUDIO, finished=True))
+        a._clear_bargein = real
+        with patch.object(pc_control, "set_volume", return_value="Volumen al 62 por ciento.") as volume:
+            a.handle_utterance(a.utterances.get_nowait())
+        volume.assert_called_once()
+        self.assertEqual(self.kinds("user"), ["¿qué hora es?", "sube el volumen, por favor"])
+        self.assertEqual(a._cut_in, False)
+
 
 if __name__ == "__main__":
     unittest.main()

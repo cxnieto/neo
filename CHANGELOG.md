@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0 — 2026-12-28
+
+### Added
+- Interrupt NEO by talking. It ignores its own echo; "para" only silences it, and a sentence becomes the next order
+  (`BARGEIN_WORDS`).
+- "Medir" in the panel, and `python -m neo.bench auto`: the latency of this PC with a synthetic voice, without recording
+  anything and without sound.
+
 ## 2.0.0 — 2026-12-26
 
 Not measured yet: voice and latency on a real PC. The tests replace the microphone, the models and Windows' own calls.

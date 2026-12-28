@@ -14,6 +14,7 @@ from neo import config
 from neo.audio import recordings
 from neo.jobs import AUDIO, TRANSCRIPTS, Jobs
 from neo.memory import facts
+from neo.panel.measuring import Measuring
 from neo.skills import Skills
 from neo.store import Store
 from neo.study import agenda
@@ -73,7 +74,7 @@ class Folder(BaseModel):
 
 
 def create_app(store: Store, jobs: Jobs) -> FastAPI:
-    skills = Skills(store)
+    skills, measuring = Skills(store), Measuring()
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
@@ -179,6 +180,15 @@ def create_app(store: Store, jobs: Jobs) -> FastAPI:
     @app.get("/api/summary")
     def summary(days: int = 30) -> dict[str, Any]:
         return store.summary(max(1, min(days, 365)))
+
+    @app.get("/api/measure")
+    def measured() -> dict[str, Any]:
+        return measuring.state()
+
+    @app.post("/api/measure")
+    def measure() -> dict[str, Any]:
+        measuring.start()
+        return measuring.state()
 
     @app.get("/api/turns")
     def turns(before: int | None = None, limit: int = 50) -> list[dict]:
