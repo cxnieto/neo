@@ -56,6 +56,9 @@ flowchart LR
 decide a los 300 ms de silencio. Una orden segura y completa ("sube el volumen") se cumple ahí mismo. Lo demás se
 prepara, pero no se dice ni se hace hasta los 600 ms; si sigues hablando, el borrador se tira.
 
+**Lo puedes interrumpir.** Si le hablas encima, se calla, y tu frase pasa a ser la siguiente orden. No se interrumpe con
+su propio eco. Si conoce tu voz, nadie más, ni la tele, lo interrumpe sin decir "Neo".
+
 **Dos procesos.** La voz nunca espera al panel, a una grabación de clase ni a un PDF que se está indexando.
 
 **Hecho con mis otros proyectos**, cada uno fijado a un commit:
@@ -94,7 +97,7 @@ nunca puede ir en una.
 
 | Área | Qué hace NEO |
 |---|---|
-| Voz | Escucha continua (VAD), wake word, barge-in (di "Neo" para interrumpirlo) |
+| Voz | Escucha continua (VAD), wake word, interrumpirlo (háblale encima, di "para" o di "Neo") |
 | Cerebro | Modelo de Ollama fijo en VRAM, contexto acotado. Nube opcional que solo recibe tu pregunta |
 | Estudio | "¿Qué entrego esta semana?", "¿cuándo es el parcial?", "¿qué dicen mis apuntes sobre normalización?" con la página |
 | Clases | Sube una grabación al panel, revisa las entregas que encontró y expórtalas como `.ics` |
@@ -189,7 +192,11 @@ El panel está en <http://127.0.0.1:8020>. Solo escucha en tu PC y rechaza petic
 Toda cifra sale de un comando de este repositorio.
 
 **Latencia: sin medir todavía.** La meta es una mediana menor a un segundo, desde el final de tu voz hasta el primer
-sonido. No se publica ninguna cifra hasta que salga de una PC real con una voz real:
+sonido. No se publica ninguna cifra hasta que salga de una PC real.
+
+El panel la mide con un botón, en *Rendimiento*: una voz sintética dice 60 frases y NEO las atiende con sus modelos de
+verdad, sin sonido y sin tocar la PC (`python -m neo.bench auto`). Eso da tiempos honestos, pero no dice si te entiende
+a *ti*. Para eso, con tu voz:
 
 ```powershell
 .\.venv\Scripts\python.exe -m neo.bench record   # lees 60 frases, unos 10 minutos
@@ -226,7 +233,7 @@ cómo terminó es automático; si acertó es solo lo que marcas con ✓ o ✗.
 | `WHISPER_MODEL` | `small` | Prueba `large-v3-turbo` para mejor español si te alcanza la VRAM |
 | `WHISPER_HOTWORDS` | `Neo` | Sesga la transcripción hacia la wake word |
 | `AGENT_ENABLED` | `1` | Agente con planes confirmados; `0` = solo reglas + charla |
-| `BARGEIN_ENABLED` | `1` | Interrumpir a NEO diciendo "Neo" (mejor con audífonos) |
+| `BARGEIN_ENABLED` | `1` | Poder interrumpir a NEO (mejor con audífonos) |
 | `FOLLOWUP_SECONDS` | `0` | Segundos para seguir hablando sin repetir "Neo" |
 | `EARLY_SILENCE_MS` / `SILENCE_MS` | `300` / `600` | Cuándo empieza a decidir y cuándo da tu turno por cerrado |
 | `ROUTER_MODE` | `on` | `off`, `shadow` (solo opina) u `on`. Sin router entrenado usa las reglas |

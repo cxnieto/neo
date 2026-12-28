@@ -253,7 +253,7 @@ turns are counted as unreviewed.
 | `WHISPER_MODEL` | `small` | Try `large-v3-turbo` for better Spanish if VRAM allows |
 | `WHISPER_HOTWORDS` | `Neo` | Bias transcription towards the wake word |
 | `AGENT_ENABLED` | `1` | Agent with confirmed plans; `0` = rules + chat only |
-| `BARGEIN_ENABLED` | `1` | Interrupt NEO by saying "Neo" (best with headphones) |
+| `BARGEIN_ENABLED` | `1` | Let NEO be interrupted (best with headphones) |
 | `FOLLOWUP_SECONDS` | `0` | Seconds to keep listening without the wake word |
 | `EARLY_SILENCE_MS` / `SILENCE_MS` | `300` / `600` | When NEO starts deciding, and when your turn is over |
 | `ROUTER_MODE` | `on` | `off`, `shadow` (opinion only) or `on`. Without a trained router, NEO uses its rules |
