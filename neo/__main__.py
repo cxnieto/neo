@@ -19,5 +19,26 @@ def main() -> int:
     return run() or 0
 
 
+def _tell(error: str) -> None:
+    """Sin consola, un fallo al arrancar no se ve: queda en un aviso y en un archivo."""
+    import contextlib
+    import tempfile
+    from pathlib import Path
+
+    path = Path(tempfile.gettempdir()) / "neo-arranque.txt"
+    with contextlib.suppress(OSError):
+        path.write_text(error, encoding="utf-8")
+    if sys.platform == "win32" and sys.stderr is None:
+        import ctypes
+
+        ctypes.windll.user32.MessageBoxW(None, f"{error[-900:]}\n\n{path}", "NEO no pudo arrancar", 0x10)
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except Exception:
+        import traceback
+
+        _tell(traceback.format_exc())
+        raise
